@@ -84,10 +84,18 @@ class WebhookController extends Controller
 
             $m = WhatsappMessage::where('wa_message_id', $waId)->first();
             if ($m) {
-                $m->status = $status;
-                if ($status === 'sent')      $m->sent_at      = $ts;
-                if ($status === 'delivered') $m->delivered_at = $ts;
-                if ($status === 'read')      $m->read_at      = $ts;
+                // Meta delivers status webhooks out of order (a late/duplicate "sent"
+                // can arrive after "delivered"/"read"); never downgrade the status, and
+                // keep each timestamp first-write-wins so a replay can't move it.
+                $rank    = ['sent' => 1, 'delivered' => 2, 'read' => 3];
+                $incoming = $rank[$status] ?? 0;
+                $current  = $rank[$m->status] ?? 0;
+                if ($status === 'failed' || $incoming >= $current) {
+                    $m->status = $status;
+                }
+                if ($status === 'sent')      $m->sent_at      = $m->sent_at      ?? $ts;
+                if ($status === 'delivered') $m->delivered_at = $m->delivered_at ?? $ts;
+                if ($status === 'read')      $m->read_at      = $m->read_at      ?? $ts;
 
                 if ($status === 'failed') {
                     $err = $st['errors'][0] ?? [];
@@ -99,7 +107,7 @@ class WebhookController extends Controller
 
                 // If part of a broadcast
                 WhatsappBroadcastRecipient::where('wa_message_id', $waId)->update([
-                    'status'        => $status,
+                    'status'        => $m->status,
                     'sent_at'       => $m->sent_at,
                     'delivered_at'  => $m->delivered_at,
                     'read_at'       => $m->read_at,
