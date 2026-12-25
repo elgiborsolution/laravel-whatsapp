@@ -47,8 +47,21 @@ WHATSAPP_NAME=default
 WHATSAPP_PHONE_NUMBER_ID=YOUR_PHONE_ID
 WHATSAPP_ACCESS_TOKEN=YOUR_LONG_LIVED_TOKEN
 WHATSAPP_WABA_ID=YOUR_WABA_ID
-WHATSAPP_WEBHOOK_VERIFY_TOKEN=change-me
+WHATSAPP_WEBHOOK_VERIFY_TOKEN=a-long-random-string   # required, GET handshake rejected while empty
+WHATSAPP_APP_SECRET=your-meta-app-secret             # required, webhook POSTs rejected while empty
+WHATSAPP_APP_ID=your-meta-app-id                     # only for onboarding token exchange
 ```
+
+Other `config/whatsapp.php` keys:
+
+| Key | Default | Purpose |
+|---|---|---|
+| `routes_middleware` | `['api', 'auth:api']` | Middleware for all management routes |
+| `webhook_middleware` | `['api']` | Middleware for the webhook routes (signature check is always added to POST) |
+| `app_secret` | `WHATSAPP_APP_SECRET` | Verifies `X-Hub-Signature-256` on webhook POSTs; also the onboarding `client_secret` |
+| `permissions` | see below | Ability names checked with `can:` per route; rename to fit your app |
+| `tokens.max_attempts` | `5` | Failed verification attempts per phone before lockout |
+| `tokens.lockout_minutes` | `15` | Lockout / failure-counter window |
 
 ### Multi Account
 
@@ -59,17 +72,52 @@ If multiple accounts are needed:
 
 ---
 
-## 📡 Routes
+## 📡 Routes & permissions
 
-All endpoints are available with prefix `/whatsapp/*`:
+All endpoints use the prefix `/whatsapp`. Management routes require `auth:api` plus the
+permission below (via `can:`). Names follow `Module.Resource.Action` and live in
+`config('whatsapp.permissions')`. With elgibor-solution/laravel-authentication v2 they resolve
+through role permissions automatically; otherwise define matching Gates.
 
-- `GET /whatsapp/webhook` – webhook verification
-- `POST /whatsapp/webhook` – handle message status updates
-- `POST /whatsapp/messages/send` – send a message
-- `GET/POST/PUT/DELETE /whatsapp/templates` – manage templates
-- `POST /whatsapp/broadcasts` – create broadcast
-- `POST /whatsapp/broadcasts/{id}/schedule` – schedule broadcast
-- `POST /whatsapp/broadcasts/{id}/pause|resume` – control broadcast
+| Route | Permission (config key) | Allows |
+|---|---|---|
+| `GET /webhook`, `POST /webhook` | none (verify token / signature) | Meta webhook |
+| `GET /templates`, `GET /templates/{id}` | `WhatsApp.Templates.View` (`templates_view`) | List / show templates |
+| `POST /templates` | `WhatsApp.Templates.Create` | Create template |
+| `PUT /templates/{id}` | `WhatsApp.Templates.Edit` | Update template |
+| `DELETE /templates/{id}` | `WhatsApp.Templates.Delete` | Delete template |
+| `POST /templates/{id}/sync` | `WhatsApp.Templates.Sync` | Pull template from Meta |
+| `POST /messages/send` | `WhatsApp.Messages.Send` | Queue an outbound message |
+| `GET /broadcasts` | `WhatsApp.Broadcasts.View` | List broadcasts |
+| `POST /broadcasts` | `WhatsApp.Broadcasts.Create` | Create broadcast |
+| `POST /broadcasts/{id}/schedule\|pause\|resume` | `WhatsApp.Broadcasts.Send` | Control broadcast dispatch |
+| `GET /accounts/{a}/phone-numbers[/{id}]` | `WhatsApp.PhoneNumbers.View` | Read phone numbers |
+| `POST /accounts/{a}/phone-numbers/{id}/register\|verify` | `WhatsApp.PhoneNumbers.Edit` | Register / verify number |
+| `GET /accounts/{a}/flows` | `WhatsApp.Flows.View` | List flows |
+| `POST /accounts/{a}/flows` | `WhatsApp.Flows.Create` | Create flow |
+| `POST /accounts/{a}/flows/{id}/assets` | `WhatsApp.Flows.Edit` | Upload flow JSON |
+| `POST /accounts/{a}/flows/{id}/publish` | `WhatsApp.Flows.Publish` | Publish flow |
+| `GET /accounts/{a}/media/{id}` | `WhatsApp.Media.View` | Media metadata |
+| `POST /accounts/{a}/media` | `WhatsApp.Media.Create` | Upload media |
+| `DELETE /accounts/{a}/media/{id}` | `WhatsApp.Media.Delete` | Delete media |
+| `POST /onboarding/exchange-token\|debug-token` | `WhatsApp.Accounts.Onboard` | Embedded-signup token exchange / inspect |
+| `GET /accounts/{a}/profile/{id}` | `WhatsApp.Profiles.View` | Read business profile |
+| `POST /accounts/{a}/profile/{id}` | `WhatsApp.Profiles.Edit` | Update business profile |
+| `GET /accounts/{a}/analytics`, `.../phone-numbers/{id}/health` | `WhatsApp.Analytics.View` | Metrics & quality |
+| `POST /tokens` | `WhatsApp.Tokens.Create` | Create inbound token (code is **not** returned) |
+| `POST /tokens/consume` | `WhatsApp.Tokens.Verify` | Verify a token from text server-side |
+
+Create them with laravel-authentication:
+
+```bash
+php artisan authentication:sync-permissions WhatsApp.Templates.View WhatsApp.Templates.Create \
+  WhatsApp.Templates.Edit WhatsApp.Templates.Delete WhatsApp.Templates.Sync WhatsApp.Messages.Send \
+  WhatsApp.Broadcasts.View WhatsApp.Broadcasts.Create WhatsApp.Broadcasts.Send \
+  WhatsApp.PhoneNumbers.View WhatsApp.PhoneNumbers.Edit WhatsApp.Flows.View WhatsApp.Flows.Create \
+  WhatsApp.Flows.Edit WhatsApp.Flows.Publish WhatsApp.Media.View WhatsApp.Media.Create WhatsApp.Media.Delete \
+  WhatsApp.Accounts.Onboard WhatsApp.Profiles.View WhatsApp.Profiles.Edit WhatsApp.Analytics.View \
+  WhatsApp.Tokens.Create WhatsApp.Tokens.Verify
+```
 
 ---
 
@@ -120,7 +168,15 @@ WhatsApp::sendInteractive($acc, '08123456789', [
 
 ## 🔑 Inbound Tokens (OTP / Vouchers)
 
-Allow users to verify or claim items by sending a unique code back to your WhatsApp Business Number. The system automatically searches for these tokens even if they are buried within a longer message.
+Allow users to verify or claim items by sending a unique code back to your WhatsApp Business Number. The code may be the whole message or one word inside it (e.g. "my code is 123456").
+
+Security rules:
+- Codes are generated with a CSPRNG (`random_int` / `random_bytes`) and stored only as an HMAC (keyed with `APP_KEY`).
+- Every token expires (`expires_in` minutes, default 10) and is single use. Creating a token expires any older open token for that phone.
+- Generated codes always contain a digit.
+- A message containing more than one code-like word (with a digit) never verifies.
+- A message with a code-like word that matches nothing counts as a failed attempt for the phone; after `tokens.max_attempts` the phone is locked for `tokens.lockout_minutes` (tracked in the cache, so use a shared cache store in multi-server setups).
+- The plain code is only available on the model returned by `createToken()` as `$token->plainToken`; the HTTP API never returns it.
 
 ### 1. Create a Token
 
@@ -129,6 +185,7 @@ use ESolution\WhatsApp\Facades\WhatsApp;
 
 // Generate an 8-character alphanumeric code (default)
 $token = WhatsApp::createToken('08123456789', 'otp');
+$code = $token->plainToken; // show this to the user; it is not stored
 
 // Generate a 10% discount voucher valid for 1 hour
 $voucher = WhatsApp::createToken('08123456789', 'voucher', [
@@ -297,6 +354,8 @@ All routes are prefixed with `/whatsapp/` (customizable in config).
 ## 🔔 Webhook
 
 - **URL**: `/whatsapp/webhook`
+- **Signature**: every `POST` must carry Meta's `X-Hub-Signature-256` (HMAC-SHA256 of the raw body with your App Secret); otherwise `401` and nothing is processed. Set `WHATSAPP_APP_SECRET`.
+- **Idempotency**: an inbound message whose `id` was already stored is skipped (Meta retries deliveries). Status updates never downgrade.
 - **Verify**: Meta calls `GET /webhook?hub_mode=subscribe&hub_verify_token=xxx&hub_challenge=1234`
 - **Status**: Meta sends `POST` updates with message status (`sent`, `delivered`, `read`, `failed`).
 - **Call Permission**: Meta sends `POST` updates with call_permission_reply status (`accept`, `reject`).
@@ -355,7 +414,7 @@ composer install
 2. Run tests:
 
 ```bash
-./vendor/bin/phpunit
+composer test
 ```
 
 Test coverage includes:
@@ -363,6 +422,19 @@ Test coverage includes:
 - **Unit**: Component logic and traits.
 - **Integration**: Database models and migrations.
 - **Feature**: Webhook routes and payload processing.
+
+---
+
+## ⬆️ Upgrading
+
+### To 2.0
+
+- **Set `WHATSAPP_APP_SECRET`.** Webhook POSTs without a valid `X-Hub-Signature-256` now get `401`. Set `WHATSAPP_WEBHOOK_VERIFY_TOKEN` too (the `change-me` default is gone).
+- **Management routes require auth + permissions.** Default middleware is `['api', 'auth:api']` and each route checks a permission (table above). Grant the permissions to roles, or relax `routes_middleware` / rename `permissions` in the published config. Re-publish or merge `config/whatsapp.php`.
+- **`POST /tokens` no longer returns the code** (201 with `id, phone, type, expires_at`). Generate tokens in PHP with `createToken()` and read `$token->plainToken` if you need to display the code.
+- **Tokens are stored hashed.** Tokens created before the upgrade can no longer be verified; they are short-lived, let them expire. `$token->token` now holds the hash and is hidden from serialization.
+- **Token matching is stricter**: messages with several code-like words don't verify, and every token now expires (`expires_in` <= 0 creates an already-expired token), and creating a token expires older open tokens for the same phone.
+- Requires PHP 8.2+ and Laravel 12 or 13.
 
 ---
 

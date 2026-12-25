@@ -15,7 +15,7 @@ class TokenServiceTest extends TestCase
 
         $phone = '628123456789';
         $token = WhatsApp::createToken($phone, 'voucher');
-        $code = $token->token;
+        $code = $token->plainToken;
 
         $mixedMessage = "Hello, here is my voucher code: {$code}. Thank you!";
 
@@ -35,7 +35,7 @@ class TokenServiceTest extends TestCase
         $phone = '628123456789';
         $token = WhatsApp::createToken($phone, 'otp', [], ['expires_in' => -1]); // already expired
 
-        $consumed = WhatsApp::consumeToken($phone, "My code is {$token->token}");
+        $consumed = WhatsApp::consumeToken($phone, "My code is {$token->plainToken}");
 
         $this->assertNull($consumed);
     }
@@ -44,7 +44,7 @@ class TokenServiceTest extends TestCase
     {
         $phone = '628123456789';
         $token = WhatsApp::createToken($phone, 'otp', [], ['length' => 8]); // e.g. ABCDE123
-        $code = strtolower($token->token); // abcde123
+        $code = strtolower($token->plainToken); // abcde123
 
         $consumed = WhatsApp::consumeToken($phone, "code: {$code}");
 
@@ -56,7 +56,7 @@ class TokenServiceTest extends TestCase
     {
         $token = WhatsApp::createToken('62811111111', 'otp');
 
-        $consumed = WhatsApp::consumeToken('62822222222', "Code is {$token->token}");
+        $consumed = WhatsApp::consumeToken('62822222222', "Code is {$token->plainToken}");
 
         $this->assertNull($consumed);
     }

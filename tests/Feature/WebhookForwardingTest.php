@@ -49,7 +49,7 @@ class WebhookForwardingTest extends TestCase
             ]
         ];
 
-        $response = $this->postJson('/whatsapp/webhook', $payload);
+        $response = $this->postWebhook($payload);
 
         $response->assertStatus(200);
 
@@ -97,7 +97,7 @@ class WebhookForwardingTest extends TestCase
             ]
         ];
 
-        $response = $this->postJson('/whatsapp/webhook', $payload);
+        $response = $this->postWebhook($payload);
 
         $response->assertStatus(200);
 

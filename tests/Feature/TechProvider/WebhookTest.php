@@ -50,7 +50,7 @@ class WebhookTest extends TestCase
             ]
         ];
 
-        $res = $this->postJson('/whatsapp/webhook', $payload);
+        $res = $this->postWebhook($payload);
 
         $res->assertStatus(200);
         $this->assertDatabaseHas('whatsapp_messages', [
@@ -95,7 +95,7 @@ class WebhookTest extends TestCase
             ]
         ];
 
-        $res = $this->postJson('/whatsapp/webhook', $payload);
+        $res = $this->postWebhook($payload);
 
         $res->assertStatus(200);
         $this->assertEquals('delivered', $m->fresh()->status);

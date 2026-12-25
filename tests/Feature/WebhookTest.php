@@ -32,7 +32,7 @@ class WebhookTest extends TestCase
                                         'from' => $phone,
                                         'id' => 'wamid.HBgLNjI4MTIzNDU2Nzg5FQIAERgSQjU1N0REODU0MkU3OUIyODlFAA==',
                                         'timestamp' => '1603010000',
-                                        'text' => ['body' => "Verify me: {$token->token}"],
+                                        'text' => ['body' => "Verify me: {$token->plainToken}"],
                                         'type' => 'text'
                                     ]
                                 ]
@@ -44,7 +44,7 @@ class WebhookTest extends TestCase
             ]
         ];
 
-        $response = $this->postJson('/whatsapp/webhook', $payload);
+        $response = $this->postWebhook($payload);
 
         $response->assertStatus(200);
         $this->assertNotNull($token->fresh()->verified_at);

@@ -3,6 +3,7 @@
 namespace ESolution\WhatsApp\Services\TechProvider;
 
 use ESolution\WhatsApp\Models\WhatsappAccount;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 class OnboardingService
@@ -29,12 +30,17 @@ class OnboardingService
      */
     public function getLongLivedToken(string $shortLivedToken): array
     {
-        $res = Http::get($this->baseUrl("oauth/access_token"), [
-            'grant_type' => 'fb_exchange_token',
-            'client_id' => $this->config['client_id'] ?? null,
-            'client_secret' => $this->config['client_secret'] ?? null,
-            'fb_exchange_token' => $shortLivedToken,
-        ]);
+        try {
+            $res = Http::timeout(30)->get($this->baseUrl("oauth/access_token"), [
+                'grant_type' => 'fb_exchange_token',
+                'client_id' => $this->config['client_id'] ?? null,
+                'client_secret' => $this->config['client_secret'] ?? $this->config['app_secret'] ?? null,
+                'fb_exchange_token' => $shortLivedToken,
+            ]);
+        } catch (ConnectionException) {
+            // The transport message contains the full URL, i.e. client_secret: don't propagate it.
+            throw new \RuntimeException('Failed to exchange token: connection error');
+        }
 
         if (!$res->successful()) {
             throw new \RuntimeException('Failed to exchange token: ' . $res->body());

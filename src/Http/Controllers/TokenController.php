@@ -20,6 +20,9 @@ class TokenController extends Controller
             'type' => 'nullable|string',
             'metadata' => 'nullable|array',
             'options' => 'nullable|array',
+            'options.format' => 'nullable|in:alphanumeric,numeric,uuid',
+            'options.length' => 'nullable|integer|between:6,16',
+            'options.expires_in' => 'nullable|integer|between:1,1440',
         ]);
 
         $token = $this->service->createToken(
@@ -29,7 +32,8 @@ class TokenController extends Controller
             $request->input('options', [])
         );
 
-        return response()->json($token);
+        // Never return the code: whoever holds it could verify on the user's behalf.
+        return response()->json($token->only(['id', 'phone', 'type', 'expires_at']), 201);
     }
 
     /**
@@ -39,7 +43,7 @@ class TokenController extends Controller
     {
         $request->validate([
             'phone' => 'required|string',
-            'text' => 'required|string',
+            'text' => 'required|string|max:1024',
         ]);
 
         $token = $this->service->consumeToken($request->phone, $request->text);
@@ -48,6 +52,6 @@ class TokenController extends Controller
             return response()->json(['message' => 'Token not found or expired'], 404);
         }
 
-        return response()->json($token);
+        return response()->json($token->only(['id', 'phone', 'type', 'metadata', 'verified_at']));
     }
 }

@@ -26,7 +26,8 @@ class WebhookController extends Controller
      */
     public function verify(Request $r)
     {
-        if ($r->get('hub_mode') === 'subscribe' && $r->get('hub_verify_token') === config('whatsapp.webhook_verify_token')) {
+        $expected = (string) config('whatsapp.webhook_verify_token');
+        if ($expected !== '' && $r->get('hub_mode') === 'subscribe' && hash_equals($expected, (string) $r->get('hub_verify_token'))) {
             return response($r->get('hub_challenge'), 200);
         }
         return response('Invalid verify token', 403);
@@ -132,13 +133,20 @@ class WebhookController extends Controller
             // Persist inbound as WhatsappMessage (optional but useful for audits)
             $from = $this->normalizePhone($msg['from'] ?? '');
             $type = $msg['type'] ?? 'unknown';
+            $waId = $msg['id'] ?? null;
+
+            // Meta retries deliveries: a message id we already stored is a no-op.
+            // shortcut: check-then-insert, concurrent duplicate deliveries can race; add a unique index if that matters.
+            if ($waId && WhatsappMessage::where('wa_message_id', $waId)->where('type', 'like', 'inbound:%')->exists()) {
+                continue;
+            }
 
             $stored = new WhatsappMessage();
             $stored->whatsapp_account_id = null; // you can map by $metadataPhoneId to your accounts table if needed
             $stored->to            = $from; // inbound "from" becomes our "to" when replying
             $stored->type          = 'inbound:' . $type;
             $stored->payload       = $msg;
-            $stored->wa_message_id = $msg['id'] ?? null;
+            $stored->wa_message_id = $waId;
             $stored->status        = 'received';
             $stored->save();
 
