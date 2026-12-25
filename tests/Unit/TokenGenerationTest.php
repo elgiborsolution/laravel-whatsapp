@@ -12,8 +12,8 @@ class TokenGenerationTest extends TestCase
     {
         $token = WhatsApp::createToken('08123456789', 'otp');
 
-        $this->assertEquals(8, strlen($token->token));
-        $this->assertMatchesRegularExpression('/^[A-Z0-9]+$/', $token->token);
+        $this->assertEquals(8, strlen($token->plainToken));
+        $this->assertMatchesRegularExpression('/^[A-Z0-9]+$/', $token->plainToken);
     }
 
     public function test_it_generates_numeric_tokens()
@@ -23,8 +23,8 @@ class TokenGenerationTest extends TestCase
             'length' => 6
         ]);
 
-        $this->assertEquals(6, strlen($token->token));
-        $this->assertMatchesRegularExpression('/^[0-9]+$/', $token->token);
+        $this->assertEquals(6, strlen($token->plainToken));
+        $this->assertMatchesRegularExpression('/^[0-9]+$/', $token->plainToken);
     }
 
     public function test_it_generates_uuid_tokens()
@@ -33,7 +33,7 @@ class TokenGenerationTest extends TestCase
             'format' => 'uuid'
         ]);
 
-        $this->assertTrue(Str::isUuid($token->token));
+        $this->assertTrue(Str::isUuid($token->plainToken));
     }
 
     public function test_it_saves_metadata()

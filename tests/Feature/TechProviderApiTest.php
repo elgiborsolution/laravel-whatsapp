@@ -59,7 +59,7 @@ class TechProviderApiTest extends TestCase
             'type' => 'otp',
         ]);
 
-        $response->assertStatus(200);
+        $response->assertStatus(201)->assertJsonMissingPath('token');
         $this->assertDatabaseHas('whatsapp_tokens', [
             'phone' => '628123456789',
             'type' => 'otp',
@@ -70,7 +70,7 @@ class TechProviderApiTest extends TestCase
     {
         $token = WhatsappToken::create([
             'phone' => '628123456789',
-            'token' => 'ABC123',
+            'token' => WhatsappToken::hashCode('ABC123'),
             'type' => 'otp',
             'expires_at' => now()->addMinutes(10),
         ]);

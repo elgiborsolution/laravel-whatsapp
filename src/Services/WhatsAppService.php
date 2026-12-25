@@ -163,57 +163,75 @@ class WhatsAppService
 
     /**
      * Create a new inbound token (OTP/Voucher/etc).
+     * Only a hash is stored; the plain code is on the returned model's `plainToken`.
      *
-     * @param string $phone
-     * @param string $type
-     * @param array $metadata
-     * @param array $options [expires_in (min), length, format (alphanumeric|numeric|uuid)]
-     * @return WhatsappToken
+     * @param array $options [expires_in (min, default 10), length, format (alphanumeric|numeric|uuid)]
      */
     public function createToken(string $phone, string $type = 'otp', array $metadata = [], array $options = []): WhatsappToken
     {
         $phone = $this->normalizePhone($phone);
         $format = $options['format'] ?? 'alphanumeric';
-        $length = $options['length'] ?? ($format === 'numeric' ? 6 : 8);
-        $expiresIn = $options['expires_in'] ?? 10;
+        $length = (int) ($options['length'] ?? ($format === 'numeric' ? 6 : 8));
+        $expiresIn = (int) ($options['expires_in'] ?? 10);
 
-        $token = match ($format) {
+        $code = match ($format) {
             'uuid' => (string) Str::uuid(),
             'numeric' => $this->generateNumericToken($length),
-            default => Str::upper(Str::random($length)),
+            default => Str::upper(Str::random($length)), // random_bytes-backed
         };
 
-        return WhatsappToken::create([
+        $token = WhatsappToken::create([
             'phone' => $phone,
-            'token' => $token,
+            'token' => WhatsappToken::hashCode($code),
             'type' => $type,
             'metadata' => $metadata,
-            'expires_at' => $expiresIn ? now()->addMinutes($expiresIn) : null,
+            'expires_at' => now()->addMinutes($expiresIn),
         ]);
+        $token->plainToken = $code;
+
+        return $token;
     }
 
     /**
-     * Attempt to find and consume a token within a message body.
+     * Verify an inbound message against the phone's outstanding tokens.
      *
-     * @param string $phone
-     * @param string $text
-     * @return WhatsappToken|null
+     * Candidates are the whole trimmed message and each word in it. A message with more
+     * than one code-like word (containing a digit) is ambiguous and never verifies, so a
+     * message listing many codes cannot guess its way in. A message carrying a code-like
+     * value that matches nothing counts as a failed attempt on every outstanding token.
      */
     public function consumeToken(string $phone, string $text): ?WhatsappToken
     {
         $phone = $this->normalizePhone($phone);
         $tokens = WhatsappToken::active()->where('phone', $phone)->get();
+        if ($tokens->isEmpty()) {
+            return null;
+        }
 
-        foreach ($tokens as $token) {
-            // Case-insensitive check for the token within the mixed text
-            if (Str::contains(Str::lower($text), Str::lower($token->token))) {
-                $token->markAsVerified();
+        $words = array_values(array_unique(array_map('strtoupper',
+            preg_split('/[^A-Za-z0-9-]+/', $text, -1, PREG_SPLIT_NO_EMPTY))));
+        $codeLike = array_filter($words, fn ($w) => preg_match('/\d/', $w));
 
-                event('whatsapp.token.verified', [$token]);
-                event("whatsapp.token.verified.{$token->type}", [$token]);
+        if (count($codeLike) <= 1) {
+            $hashes = array_map([WhatsappToken::class, 'hashCode'], array_unique([trim($text), ...$words]));
+            foreach ($tokens as $token) {
+                foreach ($hashes as $hash) {
+                    if (hash_equals($token->token, $hash)) {
+                        if (!$token->markAsVerified()) {
+                            return null;
+                        }
 
-                return $token;
+                        event('whatsapp.token.verified', [$token]);
+                        event("whatsapp.token.verified.{$token->type}", [$token]);
+
+                        return $token;
+                    }
+                }
             }
+        }
+
+        if ($codeLike) {
+            WhatsappToken::whereKey($tokens->modelKeys())->increment('attempts');
         }
 
         return null;
@@ -221,9 +239,7 @@ class WhatsAppService
 
     protected function generateNumericToken(int $length): string
     {
-        $min = pow(10, $length - 1);
-        $max = pow(10, $length) - 1;
-        return (string) rand($min, $max);
+        return str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
     }
 
     public function getConfig(): array

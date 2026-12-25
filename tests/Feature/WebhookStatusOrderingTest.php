@@ -9,7 +9,7 @@ class WebhookStatusOrderingTest extends TestCase
 {
     private function postStatus(string $waId, string $status, int $timestamp): void
     {
-        $this->postJson('/whatsapp/webhook', [
+        $this->postWebhook([
             'object' => 'whatsapp_business_account',
             'entry' => [[
                 'id' => 'WABA_ID',
@@ -36,6 +36,9 @@ class WebhookStatusOrderingTest extends TestCase
         $deliveredAt = now()->subMinute();
 
         $m = WhatsappMessage::create([
+            'to' => '628123456789',
+            'type' => 'text',
+            'payload' => [],
             'wa_message_id' => $waId,
             'status' => 'delivered',
             'sent_at' => now()->subMinutes(2),
@@ -54,6 +57,9 @@ class WebhookStatusOrderingTest extends TestCase
     {
         $waId = 'wamid.TESTORDER02';
         WhatsappMessage::create([
+            'to' => '628123456789',
+            'type' => 'text',
+            'payload' => [],
             'wa_message_id' => $waId,
             'status' => 'sent',
             'sent_at' => now()->subMinutes(2),

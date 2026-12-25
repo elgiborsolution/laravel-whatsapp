@@ -1,10 +1,55 @@
 <?php
 
 return [
-    'routes_middleware' => ['api'],
+    // Management routes (send, broadcasts, templates, tokens, ...). Each route is
+    // additionally guarded by the permission listed under 'permissions'.
+    'routes_middleware' => ['api', 'auth:api'],
     'routes_prefix' => 'whatsapp',
 
-    'webhook_verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN', 'change-me'),
+    // Meta webhook routes: no auth, POST is verified by X-Hub-Signature-256.
+    'webhook_middleware' => ['api'],
+
+    // Required. GET handshake is rejected while empty.
+    'webhook_verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
+
+    // Required. Meta App Secret, used to verify webhook signatures (POST is rejected while empty)
+    // and as client_secret for the onboarding token exchange.
+    'app_secret' => env('WHATSAPP_APP_SECRET'),
+    'client_id' => env('WHATSAPP_APP_ID'),
+
+    // Module.Resource.Action abilities checked with `can:` on each route.
+    'permissions' => [
+        'templates_view' => 'WhatsApp.Templates.View',
+        'templates_create' => 'WhatsApp.Templates.Create',
+        'templates_edit' => 'WhatsApp.Templates.Edit',
+        'templates_delete' => 'WhatsApp.Templates.Delete',
+        'templates_sync' => 'WhatsApp.Templates.Sync',
+        'messages_send' => 'WhatsApp.Messages.Send',
+        'broadcasts_view' => 'WhatsApp.Broadcasts.View',
+        'broadcasts_create' => 'WhatsApp.Broadcasts.Create',
+        'broadcasts_send' => 'WhatsApp.Broadcasts.Send',
+        'phone_numbers_view' => 'WhatsApp.PhoneNumbers.View',
+        'phone_numbers_edit' => 'WhatsApp.PhoneNumbers.Edit',
+        'flows_view' => 'WhatsApp.Flows.View',
+        'flows_create' => 'WhatsApp.Flows.Create',
+        'flows_edit' => 'WhatsApp.Flows.Edit',
+        'flows_publish' => 'WhatsApp.Flows.Publish',
+        'media_view' => 'WhatsApp.Media.View',
+        'media_create' => 'WhatsApp.Media.Create',
+        'media_delete' => 'WhatsApp.Media.Delete',
+        'accounts_onboard' => 'WhatsApp.Accounts.Onboard',
+        'profiles_view' => 'WhatsApp.Profiles.View',
+        'profiles_edit' => 'WhatsApp.Profiles.Edit',
+        'analytics_view' => 'WhatsApp.Analytics.View',
+        'tokens_create' => 'WhatsApp.Tokens.Create',
+        'tokens_verify' => 'WhatsApp.Tokens.Verify',
+    ],
+
+    'tokens' => [
+        // Failed verification attempts (messages carrying a code-like value that
+        // does not match) before an outstanding token is locked.
+        'max_attempts' => env('WHATSAPP_TOKEN_MAX_ATTEMPTS', 5),
+    ],
 
     'single_account' => [
         'enabled' => env('WHATSAPP_SINGLE_ACCOUNT', false),
