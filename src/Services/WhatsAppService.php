@@ -5,6 +5,7 @@ namespace ESolution\WhatsApp\Services;
 use ESolution\WhatsApp\Models\{WhatsappAccount, WhatsappMessage, WhatsappToken};
 use ESolution\WhatsApp\Traits\NormalizesPhoneNumbers;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 class WhatsAppService
@@ -177,8 +178,11 @@ class WhatsAppService
         $code = match ($format) {
             'uuid' => (string) Str::uuid(),
             'numeric' => $this->generateNumericToken($length),
-            default => Str::upper(Str::random($length)), // random_bytes-backed
+            default => $this->generateAlphanumericToken($length),
         };
+
+        // One open token per phone: guesses can only ever be tested against a single code.
+        WhatsappToken::active()->where('phone', $phone)->update(['expires_at' => now()]);
 
         $token = WhatsappToken::create([
             'phone' => $phone,
@@ -193,18 +197,24 @@ class WhatsAppService
     }
 
     /**
-     * Verify an inbound message against the phone's outstanding tokens.
+     * Verify an inbound message against the phone's open token.
      *
-     * Candidates are the whole trimmed message and each word in it. A message with more
-     * than one code-like word (containing a digit) is ambiguous and never verifies, so a
-     * message listing many codes cannot guess its way in. A message carrying a code-like
-     * value that matches nothing counts as a failed attempt on every outstanding token.
+     * Every generated code contains a digit, so only words with a digit can be guesses.
+     * Candidates are the whole trimmed message and each word. A message with more than
+     * one code-like word never verifies. Any message carrying a code-like word that
+     * matches nothing is one failed attempt for the phone; after `tokens.max_attempts`
+     * the phone is locked for `tokens.lockout_minutes` (across new tokens too).
      */
     public function consumeToken(string $phone, string $text): ?WhatsappToken
     {
         $phone = $this->normalizePhone($phone);
         $tokens = WhatsappToken::active()->where('phone', $phone)->get();
         if ($tokens->isEmpty()) {
+            return null;
+        }
+
+        $failKey = "whatsapp:token-failures:{$phone}";
+        if ((int) Cache::get($failKey, 0) >= (int) config('whatsapp.tokens.max_attempts', 5)) {
             return null;
         }
 
@@ -220,6 +230,7 @@ class WhatsAppService
                         if (!$token->markAsVerified()) {
                             return null;
                         }
+                        Cache::forget($failKey);
 
                         event('whatsapp.token.verified', [$token]);
                         event("whatsapp.token.verified.{$token->type}", [$token]);
@@ -231,10 +242,21 @@ class WhatsAppService
         }
 
         if ($codeLike) {
-            WhatsappToken::whereKey($tokens->modelKeys())->increment('attempts');
+            Cache::add($failKey, 0, now()->addMinutes((int) config('whatsapp.tokens.lockout_minutes', 15)));
+            Cache::increment($failKey);
         }
 
         return null;
+    }
+
+    protected function generateAlphanumericToken(int $length): string
+    {
+        // Always include a digit so letter-only words can never be a guess (see consumeToken).
+        do {
+            $code = Str::upper(Str::random($length)); // random_bytes-backed
+        } while (!preg_match('/\d/', $code));
+
+        return $code;
     }
 
     protected function generateNumericToken(int $length): string

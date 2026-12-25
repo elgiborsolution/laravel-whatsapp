@@ -46,9 +46,10 @@ return [
     ],
 
     'tokens' => [
-        // Failed verification attempts (messages carrying a code-like value that
-        // does not match) before an outstanding token is locked.
+        // Failed verification attempts per phone (messages carrying a code-like value
+        // that does not match) before the phone is locked out for lockout_minutes.
         'max_attempts' => env('WHATSAPP_TOKEN_MAX_ATTEMPTS', 5),
+        'lockout_minutes' => env('WHATSAPP_TOKEN_LOCKOUT_MINUTES', 15),
     ],
 
     'single_account' => [

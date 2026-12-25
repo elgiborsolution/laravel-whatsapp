@@ -14,7 +14,6 @@ class WhatsappToken extends Model
         'metadata',
         'expires_at',
         'verified_at',
-        'attempts',
     ];
 
     // `token` holds an HMAC of the code, never the code itself.
@@ -40,7 +39,6 @@ class WhatsappToken extends Model
     public function scopeActive(Builder $query): void
     {
         $query->whereNull('verified_at')
-            ->where('attempts', '<', (int) config('whatsapp.tokens.max_attempts', 5))
             ->where('expires_at', '>', now());
     }
 

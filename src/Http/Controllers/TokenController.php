@@ -43,7 +43,7 @@ class TokenController extends Controller
     {
         $request->validate([
             'phone' => 'required|string',
-            'text' => 'required|string',
+            'text' => 'required|string|max:1024',
         ]);
 
         $token = $this->service->consumeToken($request->phone, $request->text);

@@ -137,23 +137,50 @@ class SecurityTest extends TestCase
         $this->assertNull($token->fresh()->verified_at);
     }
 
-    public function test_token_locks_after_max_failed_attempts()
+    public function test_phone_locks_after_max_failed_attempts_even_with_a_new_token()
     {
         config(['whatsapp.tokens.max_attempts' => 3]);
-        $token = WhatsApp::createToken('628111', 'otp', [], ['format' => 'numeric']);
-        $wrong = $token->plainToken === '000000' ? '111111' : '000000';
+        WhatsApp::createToken('628111', 'otp', [], ['format' => 'numeric']);
 
         foreach (range(1, 3) as $_) {
-            $this->assertNull(WhatsApp::consumeToken('628111', $wrong));
+            $this->assertNull(WhatsApp::consumeToken('628111', 'A1B2C3D4Z'));
         }
-        $this->assertNull(WhatsApp::consumeToken('628111', $token->plainToken));
+
+        $fresh = WhatsApp::createToken('628111', 'otp', [], ['format' => 'numeric']);
+        $this->assertNull(WhatsApp::consumeToken('628111', $fresh->plainToken));
+        $this->assertNull($fresh->fresh()->verified_at);
+    }
+
+    public function test_new_token_expires_older_open_tokens_for_the_phone()
+    {
+        $old = WhatsApp::createToken('628111', 'otp');
+        $new = WhatsApp::createToken('628111', 'voucher');
+
+        $this->assertNull(WhatsApp::consumeToken('628111', $old->plainToken));
+        $this->assertNotNull(WhatsApp::consumeToken('628111', $new->plainToken));
+    }
+
+    public function test_alphanumeric_codes_always_contain_a_digit()
+    {
+        foreach (range(1, 200) as $_) {
+            $this->assertMatchesRegularExpression('/\d/', WhatsApp::createToken('628111', 'otp', [], ['length' => 6])->plainToken);
+        }
+    }
+
+    public function test_consume_endpoint_caps_text_length()
+    {
+        Gate::before(fn () => true);
+        $this->actingAs($this->makeUser(), 'api')
+            ->postJson('/whatsapp/tokens/consume', ['phone' => '628111', 'text' => str_repeat('1 ', 600)])
+            ->assertStatus(422);
     }
 
     public function test_plain_chat_does_not_burn_attempts()
     {
         $token = WhatsApp::createToken('628111', 'otp', [], ['format' => 'numeric']);
+        config(['whatsapp.tokens.max_attempts' => 1]);
         WhatsApp::consumeToken('628111', 'hello there');
-        $this->assertSame(0, (int) $token->fresh()->attempts);
+        $this->assertNotNull(WhatsApp::consumeToken('628111', $token->plainToken));
     }
 
     public function test_token_is_single_use()

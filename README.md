@@ -60,7 +60,8 @@ Other `config/whatsapp.php` keys:
 | `webhook_middleware` | `['api']` | Middleware for the webhook routes (signature check is always added to POST) |
 | `app_secret` | `WHATSAPP_APP_SECRET` | Verifies `X-Hub-Signature-256` on webhook POSTs; also the onboarding `client_secret` |
 | `permissions` | see below | Ability names checked with `can:` per route; rename to fit your app |
-| `tokens.max_attempts` | `5` | Failed verification attempts before an outstanding token locks |
+| `tokens.max_attempts` | `5` | Failed verification attempts per phone before lockout |
+| `tokens.lockout_minutes` | `15` | Lockout / failure-counter window |
 
 ### Multi Account
 
@@ -171,9 +172,10 @@ Allow users to verify or claim items by sending a unique code back to your Whats
 
 Security rules:
 - Codes are generated with a CSPRNG (`random_int` / `random_bytes`) and stored only as an HMAC (keyed with `APP_KEY`).
-- Every token expires (`expires_in` minutes, default 10) and is single use.
+- Every token expires (`expires_in` minutes, default 10) and is single use. Creating a token expires any older open token for that phone.
+- Generated codes always contain a digit.
 - A message containing more than one code-like word (with a digit) never verifies.
-- A message with a code-like word that matches nothing counts as a failed attempt; after `tokens.max_attempts` the token locks.
+- A message with a code-like word that matches nothing counts as a failed attempt for the phone; after `tokens.max_attempts` the phone is locked for `tokens.lockout_minutes` (tracked in the cache, so use a shared cache store in multi-server setups).
 - The plain code is only available on the model returned by `createToken()` as `$token->plainToken`; the HTTP API never returns it.
 
 ### 1. Create a Token
@@ -430,8 +432,8 @@ Test coverage includes:
 - **Set `WHATSAPP_APP_SECRET`.** Webhook POSTs without a valid `X-Hub-Signature-256` now get `401`. Set `WHATSAPP_WEBHOOK_VERIFY_TOKEN` too (the `change-me` default is gone).
 - **Management routes require auth + permissions.** Default middleware is `['api', 'auth:api']` and each route checks a permission (table above). Grant the permissions to roles, or relax `routes_middleware` / rename `permissions` in the published config. Re-publish or merge `config/whatsapp.php`.
 - **`POST /tokens` no longer returns the code** (201 with `id, phone, type, expires_at`). Generate tokens in PHP with `createToken()` and read `$token->plainToken` if you need to display the code.
-- **Tokens are stored hashed.** Run `php artisan migrate` (adds `attempts`). Tokens created before the upgrade can no longer be verified; they are short-lived, let them expire. `$token->token` now holds the hash and is hidden from serialization.
-- **Token matching is stricter**: messages with several code-like words don't verify, and every token now expires (`expires_in` <= 0 creates an already-expired token).
+- **Tokens are stored hashed.** Tokens created before the upgrade can no longer be verified; they are short-lived, let them expire. `$token->token` now holds the hash and is hidden from serialization.
+- **Token matching is stricter**: messages with several code-like words don't verify, and every token now expires (`expires_in` <= 0 creates an already-expired token), and creating a token expires older open tokens for the same phone.
 - Requires PHP 8.2+ and Laravel 12 or 13.
 
 ---
