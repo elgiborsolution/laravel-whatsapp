@@ -69,7 +69,7 @@ Other `config/whatsapp.php` keys:
 | `queue` | `WHATSAPP_QUEUE` (`null`) | Queue name for all package jobs; `null` = the connection's default queue |
 | `broadcast.max_retries` | `3` | Retries of a failed `SendBroadcastChunkJob` after the first attempt |
 | `broadcast.retry_delay_seconds` | `30` | Seconds between `SendBroadcastChunkJob` attempts |
-| `broadcast.stuck_after_minutes` | `10` | `whatsapp:broadcast-run` re-dispatches broadcast messages still `queued` this long (`WHATSAPP_BROADCAST_STUCK_AFTER_MINUTES`, `0` = off) |
+| `broadcast.stuck_after_minutes` | `30` | `whatsapp:broadcast-run` re-dispatches broadcast messages still `queued` this long (`WHATSAPP_BROADCAST_STUCK_AFTER_MINUTES`, `0` = off) |
 
 ### Multi Account
 
@@ -438,7 +438,7 @@ protected $listen = [
   re-sent (Meta may already have it); check such rows manually.
 - Stuck recovery: if a worker dies after a recipient is claimed but before its `SendMessageJob` is queued, the message stays
   `queued` with no job. `whatsapp:broadcast-run` (schedule it every minute) re-dispatches broadcast messages still `queued`
-  `broadcast.stuck_after_minutes` (10) after their last update, at most once per threshold per message. If your queue backlog
+  `broadcast.stuck_after_minutes` (30) after their last update, at most once per threshold per message. If your queue backlog
   can exceed that, a duplicate job may be queued, but the claim above makes it a no-op; raise the threshold to avoid the noise.
 
 ## 🧪 Testing your app
@@ -506,8 +506,9 @@ Test coverage includes:
 
 ### To 2.4
 
-- No action needed. `SendMessageJob` now only sends messages in status `queued` or `retrying` (it marks them `sending`
-  first); if your code dispatches it for a message in another status, set the status to `queued` before dispatching.
+- Only if your code dispatches `SendMessageJob` itself: the job now sends only messages in status `queued` or `retrying`
+  (it marks them `sending` first) and silently skips any other status. Set the message back to `queued` before
+  dispatching (e.g. to re-send a `failed` one). Otherwise nothing to change.
 - Keep `whatsapp:broadcast-run` scheduled every minute: it now also recovers stuck broadcast messages.
 
 ### To 2.2

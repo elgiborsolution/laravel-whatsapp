@@ -6,10 +6,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 - Test fakes for apps (`src/Testing/`, never active unless called): `WhatsAppFake` (Graph API stubs over `Http::fake`,
-  `failNext`, intent assertions) and `WhatsAppWebhook` (Meta-signed status / inbound webhook requests). See README "Testing your app".
+  `failNext`, intent assertions; throws `LogicException` outside tests) and `WhatsAppWebhook` (Meta-signed status / inbound webhook requests). See README "Testing your app".
 - Model factories: `WhatsappAccount::factory()`, `WhatsappMessage::factory()`.
 - Stuck broadcast recovery: `whatsapp:broadcast-run` re-dispatches `SendMessageJob` for broadcast messages still `queued`
-  after `broadcast.stuck_after_minutes` (new config key, default 10, `0` disables) — the case of a worker killed between
+  after `broadcast.stuck_after_minutes` (new config key, default 30, `0` disables) — the case of a worker killed between
   claiming a recipient and queueing its job.
 
 ### Changed

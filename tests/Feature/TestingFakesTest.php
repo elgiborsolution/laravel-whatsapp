@@ -124,6 +124,21 @@ class TestingFakesTest extends TestCase
         $this->assertSame(['success' => true], app(WhatsAppService::class)->markAsRead(WhatsappAccount::factory()->create(), 'wamid.Y'));
     }
 
+    public function test_fake_refuses_to_run_outside_tests(): void
+    {
+        $this->app['env'] = 'production';
+        $this->app->instance('env', 'production');
+        $secret = config('whatsapp.app_secret');
+
+        try {
+            WhatsAppFake::fake();
+            $this->fail('expected LogicException');
+        } catch (\LogicException $e) {
+            $this->assertStringContainsString('only be used in tests', $e->getMessage());
+        }
+        $this->assertSame($secret, config('whatsapp.app_secret'));
+    }
+
     public function test_nothing_sent_and_to_request_shape(): void
     {
         $fake = WhatsAppFake::fake(['app_secret' => 's3cret']);

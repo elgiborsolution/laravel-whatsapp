@@ -42,6 +42,7 @@ class WhatsAppFake
      */
     public static function fake(array $overrides = []): static
     {
+        if (! app()->runningUnitTests() && ! app()->environment('testing')) throw new \LogicException('WhatsAppFake can only be used in tests.');
         config([
             'whatsapp.app_secret' => $overrides['app_secret'] ?? 'test-app-secret-' . Str::random(24),
             'whatsapp.webhook_verify_token' => $overrides['webhook_verify_token'] ?? 'test-verify-token-' . Str::random(16),

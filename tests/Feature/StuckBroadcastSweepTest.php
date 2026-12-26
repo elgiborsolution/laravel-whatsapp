@@ -20,7 +20,7 @@ class StuckBroadcastSweepTest extends TestCase
     }
 
     /** The state a worker crash between claim commit and dispatch leaves behind. */
-    private function stuck(string $to = '628100', int $minutesAgo = 11, ?int $broadcastId = null): WhatsappMessage
+    private function stuck(string $to = '628100', int $minutesAgo = 31, ?int $broadcastId = null): WhatsappMessage
     {
         $bid = $broadcastId ?? $this->broadcast->id;
         WhatsappBroadcastRecipient::create(['whatsapp_broadcast_id' => $bid, 'to' => $to, 'status' => 'queued']);
@@ -85,6 +85,31 @@ class StuckBroadcastSweepTest extends TestCase
         $fake->assertSentCount(1)->assertMessageSent('628500');
         $this->assertSame('sent', $msg->fresh()->status);
         $this->assertSame('sent', WhatsappBroadcastRecipient::where('to', '628500')->value('status'));
+    }
+
+    public function test_id_option_limits_sweep_to_that_broadcast(): void
+    {
+        Queue::fake();
+        $other = WhatsappBroadcast::create(['whatsapp_account_id' => $this->broadcast->whatsapp_account_id, 'name' => 'o', 'type' => 'text', 'payload' => ['body' => 'x'], 'status' => 'finished', 'chunk_size' => 10, 'rate_per_min' => 60]);
+        $mine = $this->stuck('628600', 40);
+        $this->stuck('628700', 40, $other->id);
+
+        $this->artisan('whatsapp:broadcast-run', ['--id' => (string) $this->broadcast->id])->assertSuccessful();
+
+        Queue::assertPushed(SendMessageJob::class, 1);
+        Queue::assertPushed(SendMessageJob::class, fn ($job) => $job->messageId === $mine->id);
+    }
+
+    public function test_default_threshold_is_30_minutes(): void
+    {
+        Queue::fake();
+        $this->stuck('628800', 20);
+        $this->artisan('whatsapp:broadcast-run')->assertSuccessful();
+        Queue::assertNotPushed(SendMessageJob::class);
+
+        $this->stuck('628900', 31);
+        $this->artisan('whatsapp:broadcast-run')->assertSuccessful();
+        Queue::assertPushed(SendMessageJob::class, 1);
     }
 
     public function test_send_job_skips_messages_not_in_a_sendable_status(): void

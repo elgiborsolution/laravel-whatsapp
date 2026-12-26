@@ -58,13 +58,14 @@ class BroadcastRunCommand extends Command
      */
     protected function requeueStuckMessages(): int
     {
-        $minutes = (int) config('whatsapp.broadcast.stuck_after_minutes', 10);
+        $minutes = (int) config('whatsapp.broadcast.stuck_after_minutes', 30);
         if ($minutes <= 0) return 0;
 
         $count = 0;
         $stuck = WhatsappMessage::where('status', 'queued')
             ->whereNotNull('payload->broadcast_id')
-            ->when($this->option('id'), fn ($q, $id) => $q->where('payload->broadcast_id', (int) $id))
+            // JSON containment, not `=`: payload->>'broadcast_id' is text on pgsql and an int binding fails there.
+            ->when($this->option('id'), fn ($q, $id) => $q->whereJsonContains('payload->broadcast_id', (int) $id))
             ->where('updated_at', '<', now()->subMinutes($minutes));
 
         foreach ($stuck->lazyById(200) as $m) {

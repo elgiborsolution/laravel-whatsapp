@@ -28,12 +28,12 @@ class SendMessageJob implements ShouldQueue
             return;
         }
         $msg = WhatsappMessage::find($this->messageId);
-
-        $acc = WhatsappAccount::resolve($msg->whatsapp_account_id);
         $payload = $msg->payload;
         $to = $msg->to;
 
+        // Everything that can throw after the claim stays in the try, so the row never stays `sending` without a send.
         try {
+            $acc = WhatsappAccount::resolve($msg->whatsapp_account_id);
             $resp = $this->send($svc, $acc, $msg, $to, $payload);
         } catch (\Throwable $e) {
             // The queue retries up to $tries; the last attempt (or failed()) marks the message failed.

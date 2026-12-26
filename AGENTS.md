@@ -91,7 +91,7 @@ Full request/response schemas: `docs/openapi.json` (OpenAPI 3.1).
 | `single_account.*` | `.env`-defined account (`enabled`, `name`, `phone_number_id`, `access_token`, `waba_id`). |
 | `broadcast.chunk_size`, `broadcast.rate_per_min` | Defaults for new broadcasts (100, 60). |
 | `broadcast.max_retries`, `broadcast.retry_delay_seconds` | `SendBroadcastChunkJob` retries after the first attempt (3) and seconds between attempts (30). |
-| `broadcast.stuck_after_minutes` | `broadcast-run` re-dispatches broadcast messages still `queued` this long (10, `WHATSAPP_BROADCAST_STUCK_AFTER_MINUTES`; 0 = off). |
+| `broadcast.stuck_after_minutes` | `broadcast-run` re-dispatches broadcast messages still `queued` this long (30, `WHATSAPP_BROADCAST_STUCK_AFTER_MINUTES`; 0 = off). |
 | `queue_connection` | Queue connection for all package jobs (`WHATSAPP_QUEUE_CONNECTION`, null = app default). |
 | `queue` | Queue name for all package jobs (`WHATSAPP_QUEUE`). Deprecated fallback: if `queue_connection` is null and this names a connection in `queue.connections`, the provider's `boot()` moves it to `queue_connection`. |
 | `base_url` | Graph API base URL (default `https://graph.facebook.com/v23.0`). |
