@@ -1,0 +1,2625 @@
+{
+    "components": {
+        "responses": {
+            "AuthenticationException": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "properties": {
+                                "message": {
+                                    "description": "Error overview.",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ],
+                            "type": "object"
+                        }
+                    }
+                },
+                "description": "Unauthenticated"
+            },
+            "AuthorizationException": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "properties": {
+                                "message": {
+                                    "description": "Error overview.",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ],
+                            "type": "object"
+                        }
+                    }
+                },
+                "description": "Authorization error"
+            },
+            "ModelNotFoundException": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "properties": {
+                                "message": {
+                                    "description": "Error overview.",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ],
+                            "type": "object"
+                        }
+                    }
+                },
+                "description": "Not found"
+            },
+            "ValidationException": {
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "properties": {
+                                "errors": {
+                                    "additionalProperties": {
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "type": "array"
+                                    },
+                                    "description": "A detailed description of each field that failed validation.",
+                                    "type": "object"
+                                },
+                                "message": {
+                                    "description": "Errors overview.",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "errors"
+                            ],
+                            "type": "object"
+                        }
+                    }
+                },
+                "description": "Validation error"
+            }
+        },
+        "schemas": {
+            "WhatsappBroadcast": {
+                "properties": {
+                    "chunk_size": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "format": "date-time",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "payload": {
+                        "items": {},
+                        "type": "array"
+                    },
+                    "rate_per_min": {
+                        "type": "integer"
+                    },
+                    "scheduled_at": {
+                        "format": "date-time",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "format": "date-time",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "whatsapp_account_id": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "whatsapp_account_id",
+                    "name",
+                    "type",
+                    "payload",
+                    "scheduled_at",
+                    "status",
+                    "chunk_size",
+                    "rate_per_min",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "WhatsappBroadcast",
+                "type": "object"
+            },
+            "WhatsappTemplate": {
+                "properties": {
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "components": {
+                        "items": {},
+                        "type": "array"
+                    },
+                    "created_at": {
+                        "format": "date-time",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "id": {
+                        "type": "integer"
+                    },
+                    "language": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "format": "date-time",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "whatsapp_account_id": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "whatsapp_account_id",
+                    "name",
+                    "language",
+                    "category",
+                    "status",
+                    "components",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "WhatsappTemplate",
+                "type": "object"
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "scheme": "bearer",
+                "type": "http"
+            }
+        }
+    },
+    "info": {
+        "description": "Laravel package for Meta WhatsApp Business Cloud API: templates CRUD, sending messages, multi-account, broadcasts, webhooks.",
+        "title": "elgibor-solution/laravel-whatsapp-meta",
+        "version": "2.x"
+    },
+    "openapi": "3.1.2",
+    "paths": {
+        "/whatsapp/accounts/{account}/analytics": {
+            "get": {
+                "description": "Requires permission: `WhatsApp.Analytics.View`.",
+                "operationId": "analytics.wabaMetrics",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "granularity",
+                        "schema": {
+                            "enum": [
+                                "HALF_HOUR",
+                                "DAY",
+                                "MONTH",
+                                null
+                            ],
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "start",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "end",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {},
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Get WABA messaging metrics",
+                "tags": [
+                    "Analytics"
+                ],
+                "x-permission": "WhatsApp.Analytics.View"
+            }
+        },
+        "/whatsapp/accounts/{account}/flows": {
+            "get": {
+                "description": "Requires permission: `WhatsApp.Flows.View`.",
+                "operationId": "flows.index",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {},
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "List all flows for a WABA",
+                "tags": [
+                    "Flows"
+                ],
+                "x-permission": "WhatsApp.Flows.View"
+            },
+            "post": {
+                "description": "Requires permission: `WhatsApp.Flows.Create`.",
+                "operationId": "flows.store",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "categories": {
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "categories"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {},
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Create a new WhatsApp Flow",
+                "tags": [
+                    "Flows"
+                ],
+                "x-permission": "WhatsApp.Flows.Create"
+            }
+        },
+        "/whatsapp/accounts/{account}/flows/{flowId}/assets": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Flows.Edit`.",
+                "operationId": "flows.updateAsset",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "flowId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "file": {
+                                        "contentMediaType": "application/octet-stream",
+                                        "format": "binary",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "success"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Update a flow (upload JSON asset)",
+                "tags": [
+                    "Flows"
+                ],
+                "x-permission": "WhatsApp.Flows.Edit"
+            }
+        },
+        "/whatsapp/accounts/{account}/flows/{flowId}/publish": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Flows.Publish`.",
+                "operationId": "flows.publish",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "flowId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "success"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "Publish a flow",
+                "tags": [
+                    "Flows"
+                ],
+                "x-permission": "WhatsApp.Flows.Publish"
+            }
+        },
+        "/whatsapp/accounts/{account}/media": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Media.Create`.",
+                "operationId": "media.store",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "file": {
+                                        "contentMediaType": "application/octet-stream",
+                                        "format": "binary",
+                                        "type": "string"
+                                    },
+                                    "type": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "file",
+                                    "type"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {},
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Upload media to Meta",
+                "tags": [
+                    "Media"
+                ],
+                "x-permission": "WhatsApp.Media.Create"
+            }
+        },
+        "/whatsapp/accounts/{account}/media/{mediaId}": {
+            "delete": {
+                "description": "Requires permission: `WhatsApp.Media.Delete`.",
+                "operationId": "media.destroy",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "mediaId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "success"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "Delete media",
+                "tags": [
+                    "Media"
+                ],
+                "x-permission": "WhatsApp.Media.Delete"
+            },
+            "get": {
+                "description": "Requires permission: `WhatsApp.Media.View`.",
+                "operationId": "media.show",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "mediaId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {},
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "Get media URL / metadata",
+                "tags": [
+                    "Media"
+                ],
+                "x-permission": "WhatsApp.Media.View"
+            }
+        },
+        "/whatsapp/accounts/{account}/phone-numbers": {
+            "get": {
+                "description": "Requires permission: `WhatsApp.PhoneNumbers.View`.",
+                "operationId": "asset.index",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {},
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "List business phone numbers for a WABA",
+                "tags": [
+                    "Asset"
+                ],
+                "x-permission": "WhatsApp.PhoneNumbers.View"
+            }
+        },
+        "/whatsapp/accounts/{account}/phone-numbers/{phoneNumberId}": {
+            "get": {
+                "description": "Requires permission: `WhatsApp.PhoneNumbers.View`.",
+                "operationId": "asset.show",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "phoneNumberId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {},
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "Get details of a specific phone number",
+                "tags": [
+                    "Asset"
+                ],
+                "x-permission": "WhatsApp.PhoneNumbers.View"
+            }
+        },
+        "/whatsapp/accounts/{account}/phone-numbers/{phoneNumberId}/health": {
+            "get": {
+                "description": "Requires permission: `WhatsApp.Analytics.View`.",
+                "operationId": "analytics.phoneHealth",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "phoneNumberId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {},
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "Get phone number health status and quality rating",
+                "tags": [
+                    "Analytics"
+                ],
+                "x-permission": "WhatsApp.Analytics.View"
+            }
+        },
+        "/whatsapp/accounts/{account}/phone-numbers/{phoneNumberId}/register": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.PhoneNumbers.Edit`.",
+                "operationId": "asset.register",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "phoneNumberId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "pin": {
+                                        "maxLength": 6,
+                                        "minLength": 6,
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "pin"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "success"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Register a phone number for Cloud API use",
+                "tags": [
+                    "Asset"
+                ],
+                "x-permission": "WhatsApp.PhoneNumbers.Edit"
+            }
+        },
+        "/whatsapp/accounts/{account}/phone-numbers/{phoneNumberId}/verify": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.PhoneNumbers.Edit`.",
+                "operationId": "asset.verify",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "phoneNumberId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "code": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "code"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "success"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Verify a phone number by providing the code received via SMS/voice",
+                "tags": [
+                    "Asset"
+                ],
+                "x-permission": "WhatsApp.PhoneNumbers.Edit"
+            }
+        },
+        "/whatsapp/accounts/{account}/profile/{phoneNumberId}": {
+            "get": {
+                "description": "Requires permission: `WhatsApp.Profiles.View`.",
+                "operationId": "profile.show",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "phoneNumberId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {},
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "summary": "Get WhatsApp Business Profile",
+                "tags": [
+                    "Profile"
+                ],
+                "x-permission": "WhatsApp.Profiles.View"
+            },
+            "post": {
+                "description": "Requires permission: `WhatsApp.Profiles.Edit`.",
+                "operationId": "profile.update",
+                "parameters": [
+                    {
+                        "description": "The account ID",
+                        "in": "path",
+                        "name": "account",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "phoneNumberId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "about": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "address": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "description": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "email": {
+                                        "format": "email",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "profile_picture_url": {
+                                        "format": "uri",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "vertical": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "websites": {
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "success"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Update WhatsApp Business Profile",
+                "tags": [
+                    "Profile"
+                ],
+                "x-permission": "WhatsApp.Profiles.Edit"
+            }
+        },
+        "/whatsapp/broadcasts": {
+            "get": {
+                "description": "Requires permission: `WhatsApp.Broadcasts.View`.",
+                "operationId": "broadcast.index",
+                "parameters": [
+                    {
+                        "description": "Only broadcasts with this status (draft, scheduled, paused, ...).",
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "per_page",
+                        "schema": {
+                            "default": 25,
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "current_page": {
+                                            "minimum": 1,
+                                            "type": "integer"
+                                        },
+                                        "data": {
+                                            "items": {
+                                                "$ref": "#/components/schemas/WhatsappBroadcast"
+                                            },
+                                            "type": "array"
+                                        },
+                                        "first_page_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "from": {
+                                            "minimum": 1,
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "last_page": {
+                                            "minimum": 1,
+                                            "type": "integer"
+                                        },
+                                        "last_page_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "links": {
+                                            "description": "Generated paginator links.",
+                                            "items": {
+                                                "properties": {
+                                                    "active": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "url",
+                                                    "label",
+                                                    "active"
+                                                ],
+                                                "type": "object"
+                                            },
+                                            "type": "array"
+                                        },
+                                        "next_page_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "path": {
+                                            "description": "Base path for paginator generated URLs.",
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "per_page": {
+                                            "description": "Number of items shown per page.",
+                                            "minimum": 0,
+                                            "type": "integer"
+                                        },
+                                        "prev_page_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "to": {
+                                            "description": "Number of the last item in the slice.",
+                                            "minimum": 1,
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "total": {
+                                            "description": "Total number of items being paginated.",
+                                            "minimum": 0,
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "current_page",
+                                        "data",
+                                        "first_page_url",
+                                        "from",
+                                        "last_page_url",
+                                        "last_page",
+                                        "links",
+                                        "next_page_url",
+                                        "path",
+                                        "per_page",
+                                        "prev_page_url",
+                                        "to",
+                                        "total"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Paginated set of `WhatsappBroadcast`"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                },
+                "summary": "List broadcasts the user can access (paginated)",
+                "tags": [
+                    "Broadcast"
+                ],
+                "x-permission": "WhatsApp.Broadcasts.View"
+            },
+            "post": {
+                "description": "`recipients` is a list of phone numbers; schedule it to start sending.\n\nRequires permission: `WhatsApp.Broadcasts.Create`.",
+                "operationId": "broadcast.store",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "chunk_size": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "payload": {
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                    },
+                                    "rate_per_min": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "recipients": {
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                    },
+                                    "type": {
+                                        "type": "string"
+                                    },
+                                    "whatsapp_account_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "type",
+                                    "payload",
+                                    "recipients"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "created": {
+                                            "type": "boolean"
+                                        },
+                                        "id": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "created"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Create a draft broadcast with its recipients",
+                "tags": [
+                    "Broadcast"
+                ],
+                "x-permission": "WhatsApp.Broadcasts.Create"
+            }
+        },
+        "/whatsapp/broadcasts/{id}/pause": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Broadcasts.Send`.",
+                "operationId": "broadcast.pause",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "paused": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "paused"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                },
+                "summary": "Pause a broadcast",
+                "tags": [
+                    "Broadcast"
+                ],
+                "x-permission": "WhatsApp.Broadcasts.Send"
+            }
+        },
+        "/whatsapp/broadcasts/{id}/resume": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Broadcasts.Send`.",
+                "operationId": "broadcast.resume",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "resumed": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "resumed"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                },
+                "summary": "Resume a paused broadcast (status back to `scheduled`)",
+                "tags": [
+                    "Broadcast"
+                ],
+                "x-permission": "WhatsApp.Broadcasts.Send"
+            }
+        },
+        "/whatsapp/broadcasts/{id}/schedule": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Broadcasts.Send`.",
+                "operationId": "broadcast.schedule",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "scheduled_at": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "scheduled_at"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "scheduled": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "scheduled"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Schedule a broadcast; `whatsapp:broadcast-run` sends it from `scheduled_at`",
+                "tags": [
+                    "Broadcast"
+                ],
+                "x-permission": "WhatsApp.Broadcasts.Send"
+            }
+        },
+        "/whatsapp/messages/send": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Messages.Send`.",
+                "operationId": "message.send",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "payload": {
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                    },
+                                    "to": {
+                                        "type": "string"
+                                    },
+                                    "type": {
+                                        "type": "string"
+                                    },
+                                    "whatsapp_account_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "to",
+                                    "type",
+                                    "payload"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message_id": {
+                                            "type": "integer"
+                                        },
+                                        "queued": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "queued",
+                                        "message_id"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Queue a WhatsApp message for sending (SendMessageJob)",
+                "tags": [
+                    "Message"
+                ],
+                "x-permission": "WhatsApp.Messages.Send"
+            }
+        },
+        "/whatsapp/onboarding/debug-token": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Accounts.Onboard`.",
+                "operationId": "onboarding.debugToken",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "access_token": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "access_token"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "raw": {},
+                                        "scopes": {},
+                                        "waba_id": {}
+                                    },
+                                    "required": [
+                                        "waba_id",
+                                        "scopes",
+                                        "raw"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Get WABA ID and other info using the access token",
+                "tags": [
+                    "Onboarding"
+                ],
+                "x-permission": "WhatsApp.Accounts.Onboard"
+            }
+        },
+        "/whatsapp/onboarding/exchange-token": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Accounts.Onboard`.",
+                "operationId": "onboarding.exchangeToken",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "short_lived_token": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "short_lived_token"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {},
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Exchange the short-lived user access token for a long-lived one",
+                "tags": [
+                    "Onboarding"
+                ],
+                "x-permission": "WhatsApp.Accounts.Onboard"
+            }
+        },
+        "/whatsapp/templates": {
+            "get": {
+                "description": "Requires permission: `WhatsApp.Templates.View`.",
+                "operationId": "template.index",
+                "parameters": [
+                    {
+                        "description": "Only templates of this account.",
+                        "in": "query",
+                        "name": "whatsapp_account_id",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "per_page",
+                        "schema": {
+                            "default": 25,
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "current_page": {
+                                            "minimum": 1,
+                                            "type": "integer"
+                                        },
+                                        "data": {
+                                            "items": {
+                                                "$ref": "#/components/schemas/WhatsappTemplate"
+                                            },
+                                            "type": "array"
+                                        },
+                                        "first_page_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "from": {
+                                            "minimum": 1,
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "last_page": {
+                                            "minimum": 1,
+                                            "type": "integer"
+                                        },
+                                        "last_page_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "links": {
+                                            "description": "Generated paginator links.",
+                                            "items": {
+                                                "properties": {
+                                                    "active": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "url",
+                                                    "label",
+                                                    "active"
+                                                ],
+                                                "type": "object"
+                                            },
+                                            "type": "array"
+                                        },
+                                        "next_page_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "path": {
+                                            "description": "Base path for paginator generated URLs.",
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "per_page": {
+                                            "description": "Number of items shown per page.",
+                                            "minimum": 0,
+                                            "type": "integer"
+                                        },
+                                        "prev_page_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "to": {
+                                            "description": "Number of the last item in the slice.",
+                                            "minimum": 1,
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "total": {
+                                            "description": "Total number of items being paginated.",
+                                            "minimum": 0,
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "current_page",
+                                        "data",
+                                        "first_page_url",
+                                        "from",
+                                        "last_page_url",
+                                        "last_page",
+                                        "links",
+                                        "next_page_url",
+                                        "path",
+                                        "per_page",
+                                        "prev_page_url",
+                                        "to",
+                                        "total"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": "Paginated set of `WhatsappTemplate`"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                },
+                "summary": "List message templates the user can access (paginated)",
+                "tags": [
+                    "Template"
+                ],
+                "x-permission": "WhatsApp.Templates.View"
+            },
+            "post": {
+                "description": "Stored locally with status `PENDING`; with `sync_to_meta` it is also submitted to Meta.\n\nRequires permission: `WhatsApp.Templates.Create`.",
+                "operationId": "template.store",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "category": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "components": {
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                    },
+                                    "language": {
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "sync_to_meta": {
+                                        "type": "boolean"
+                                    },
+                                    "whatsapp_account_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "language",
+                                    "components"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WhatsappTemplate"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Create a message template",
+                "tags": [
+                    "Template"
+                ],
+                "x-permission": "WhatsApp.Templates.Create"
+            }
+        },
+        "/whatsapp/templates/{id}": {
+            "delete": {
+                "description": "Requires permission: `WhatsApp.Templates.Delete`.",
+                "operationId": "template.destroy",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "deleted": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "deleted"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                },
+                "summary": "Delete a message template",
+                "tags": [
+                    "Template"
+                ],
+                "x-permission": "WhatsApp.Templates.Delete"
+            },
+            "get": {
+                "description": "Requires permission: `WhatsApp.Templates.View`.",
+                "operationId": "template.show",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WhatsappTemplate"
+                                }
+                            }
+                        },
+                        "description": "`WhatsappTemplate`"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                },
+                "summary": "Show a message template",
+                "tags": [
+                    "Template"
+                ],
+                "x-permission": "WhatsApp.Templates.View"
+            },
+            "put": {
+                "description": "Requires permission: `WhatsApp.Templates.Edit`.",
+                "operationId": "template.update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "category": {
+                                        "type": "string"
+                                    },
+                                    "components": {
+                                        "items": {},
+                                        "type": "array"
+                                    },
+                                    "language": {
+                                        "type": "string"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "status": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WhatsappTemplate"
+                                }
+                            }
+                        },
+                        "description": "`WhatsappTemplate`"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                },
+                "summary": "Update a message template (local record only; only the sent fields change)",
+                "tags": [
+                    "Template"
+                ],
+                "x-permission": "WhatsApp.Templates.Edit"
+            }
+        },
+        "/whatsapp/templates/{id}/sync": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Templates.Sync`.",
+                "operationId": "template.syncFromMeta",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "const": "Sync placeholder - filter from $svc->listTemplates()",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                },
+                "summary": "Sync a template from Meta (placeholder: returns a message, changes nothing)",
+                "tags": [
+                    "Template"
+                ],
+                "x-permission": "WhatsApp.Templates.Sync"
+            }
+        },
+        "/whatsapp/tokens": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Tokens.Create`.",
+                "operationId": "token.store",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "metadata": {
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ]
+                                    },
+                                    "options": {
+                                        "properties": {
+                                            "expires_in": {
+                                                "maximum": 1440,
+                                                "minimum": 1,
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "format": {
+                                                "enum": [
+                                                    "alphanumeric",
+                                                    "numeric",
+                                                    "uuid",
+                                                    null
+                                                ],
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "length": {
+                                                "maximum": 16,
+                                                "minimum": 6,
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ]
+                                    },
+                                    "phone": {
+                                        "type": "string"
+                                    },
+                                    "type": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "phone"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "expires_at": {
+                                            "format": "date-time",
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "phone": {
+                                            "type": "string"
+                                        },
+                                        "type": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "phone",
+                                        "type",
+                                        "expires_at"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Create a new inbound token",
+                "tags": [
+                    "Token"
+                ],
+                "x-permission": "WhatsApp.Tokens.Create"
+            }
+        },
+        "/whatsapp/tokens/consume": {
+            "post": {
+                "description": "Requires permission: `WhatsApp.Tokens.Verify`.",
+                "operationId": "token.consume",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "phone": {
+                                        "type": "string"
+                                    },
+                                    "text": {
+                                        "maxLength": 1024,
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "phone",
+                                    "text"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "metadata": {
+                                            "items": {},
+                                            "type": [
+                                                "array",
+                                                "null"
+                                            ]
+                                        },
+                                        "phone": {
+                                            "type": "string"
+                                        },
+                                        "type": {
+                                            "type": "string"
+                                        },
+                                        "verified_at": {
+                                            "format": "date-time",
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "phone",
+                                        "type",
+                                        "metadata",
+                                        "verified_at"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "const": "Token not found or expired",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "summary": "Manually consume/verify a token from text",
+                "tags": [
+                    "Token"
+                ],
+                "x-permission": "WhatsApp.Tokens.Verify"
+            }
+        },
+        "/whatsapp/webhook": {
+            "get": {
+                "description": "Meta sends `hub.mode`, `hub.verify_token` and `hub.challenge`; PHP reads them as `hub_*`.\nReturns the challenge when the token matches `webhook_verify_token`, else 403.",
+                "operationId": "webhook.verify",
+                "parameters": [
+                    {
+                        "description": "Must be `subscribe`.",
+                        "in": "query",
+                        "name": "hub_mode",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Must equal config `whatsapp.webhook_verify_token`.",
+                        "in": "query",
+                        "name": "hub_verify_token",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "hub_challenge",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "const": "Invalid verify token",
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "security": [],
+                "summary": "GET verification endpoint used by Meta (hub.challenge)",
+                "tags": [
+                    "Webhook"
+                ]
+            },
+            "post": {
+                "description": "Handles:\n- delivery statuses (sent/delivered/read/failed)\n- inbound messages (including call_permission_reply)\n\nUnauthenticated; rejected with 401 unless `X-Hub-Signature-256` is `sha256=` + HMAC-SHA256 of the raw body\nwith `whatsapp.app_secret`.",
+                "operationId": "webhook.handle",
+                "parameters": [
+                    {
+                        "description": "sha256=<hex HMAC-SHA256 of the raw body with the Meta App Secret>.",
+                        "in": "header",
+                        "name": "X-Hub-Signature-256",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "entry": {
+                                        "description": "Meta webhook entries (changes with statuses/messages).",
+                                        "items": {},
+                                        "type": "array"
+                                    },
+                                    "object": {
+                                        "description": "Meta object type, e.g. `whatsapp_business_account`.",
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "ok": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok"
+                                    ],
+                                    "type": "object"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "security": [],
+                "summary": "Receive Meta webhook events",
+                "tags": [
+                    "Webhook"
+                ]
+            }
+        }
+    },
+    "security": [
+        {
+            "bearerAuth": []
+        }
+    ]
+}

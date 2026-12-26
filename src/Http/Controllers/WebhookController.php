@@ -2,6 +2,7 @@
 
 namespace ESolution\WhatsApp\Http\Controllers;
 
+use Dedoc\Scramble\Attributes\{BodyParameter, HeaderParameter, QueryParameter};
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Str;
@@ -23,7 +24,12 @@ class WebhookController extends Controller
     public function __construct(protected WhatsAppService $whatsapp) {}
     /**
      * GET verification endpoint used by Meta (hub.challenge)
+     *
+     * Meta sends `hub.mode`, `hub.verify_token` and `hub.challenge`; PHP reads them as `hub_*`.
+     * Returns the challenge when the token matches `webhook_verify_token`, else 403.
      */
+    #[QueryParameter('hub_mode', 'Must be `subscribe`.', type: 'string')]
+    #[QueryParameter('hub_verify_token', 'Must equal config `whatsapp.webhook_verify_token`.', type: 'string')]
     public function verify(Request $r)
     {
         $expected = (string) config('whatsapp.webhook_verify_token');
@@ -34,10 +40,18 @@ class WebhookController extends Controller
     }
 
     /**
-     * POST webhook handler
+     * Receive Meta webhook events.
+     *
+     * Handles:
      * - delivery statuses (sent/delivered/read/failed)
      * - inbound messages (including call_permission_reply)
+     *
+     * Unauthenticated; rejected with 401 unless `X-Hub-Signature-256` is `sha256=` + HMAC-SHA256 of the raw body
+     * with `whatsapp.app_secret`.
      */
+    #[HeaderParameter('X-Hub-Signature-256', 'sha256=<hex HMAC-SHA256 of the raw body with the Meta App Secret>.', required: true, type: 'string')]
+    #[BodyParameter('object', 'Meta object type, e.g. `whatsapp_business_account`.', type: 'string')]
+    #[BodyParameter('entry', 'Meta webhook entries (changes with statuses/messages).', type: 'array')]
     public function handle(Request $r)
     {
         $payload = $r->all();
