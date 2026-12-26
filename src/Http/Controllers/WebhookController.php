@@ -142,7 +142,8 @@ class WebhookController extends Controller
             }
 
             $stored = new WhatsappMessage();
-            $stored->whatsapp_account_id = null; // you can map by $metadataPhoneId to your accounts table if needed
+            $receiver = $metadataPhoneId ? WhatsappAccount::where('phone_number_id', $metadataPhoneId)->first(['id', 'tenant_id']) : null;
+            $stored->whatsapp_account_id = $receiver?->id;
             $stored->to            = $from; // inbound "from" becomes our "to" when replying
             $stored->type          = 'inbound:' . $type;
             $stored->payload       = $msg;
@@ -154,7 +155,7 @@ class WebhookController extends Controller
             if ($type === 'text') {
                 $text = data_get($msg, 'text.body');
                 if ($text) {
-                    $this->whatsapp->consumeToken($from, $text);
+                    $this->whatsapp->consumeToken($from, $text, $receiver?->tenant_id);
                 }
             }
 

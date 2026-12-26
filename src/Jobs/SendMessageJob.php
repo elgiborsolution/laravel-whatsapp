@@ -28,14 +28,13 @@ class SendMessageJob implements ShouldQueue
         $payload = $msg->payload;
         $to = $msg->to;
 
-        $resp = match ($msg->type) {
-            'text' => $svc->sendText($acc, $to, $payload['body'] ?? '', $payload['preview_url'] ?? null),
-            'template' => $svc->sendTemplate($acc, $to, $payload['name'], $payload['language'] ?? 'en_US', $payload['components'] ?? []),
-            'image', 'audio', 'video', 'document' => $svc->sendMedia($acc, $to, $msg->type, $payload),
-            'location' => $svc->sendLocation($acc, $to, (float)$payload['lat'], (float)$payload['lng'], $payload['name'] ?? null, $payload['address'] ?? null),
-            'interactive' => $svc->sendInteractive($acc, $to, $payload),
-            default => throw new \InvalidArgumentException('Unsupported type ' . $msg->type),
-        };
+        try {
+            $resp = $this->send($svc, $acc, $msg, $to, $payload);
+        } catch (\Throwable $e) {
+            // The queue retries up to $tries; the last attempt (or failed()) marks the message failed.
+            $this->recordFailure($msg, $e, $this->attempts() >= $this->tries ? 'failed' : 'retrying');
+            throw $e;
+        }
 
         $waId = $resp['messages'][0]['id'] ?? null;
         $msg->wa_message_id = $waId;
@@ -48,5 +47,36 @@ class SendMessageJob implements ShouldQueue
                 ->where('to', $msg->to)
                 ->update(['wa_message_id' => $waId, 'status' => 'sent', 'sent_at' => now()]);
         }
+    }
+
+    public function failed(\Throwable $e): void
+    {
+        if ($msg = WhatsappMessage::find($this->messageId)) {
+            $this->recordFailure($msg, $e, 'failed');
+        }
+    }
+
+    protected function send(WhatsAppService $svc, WhatsappAccount $acc, WhatsappMessage $msg, string $to, array $payload): array
+    {
+        return match ($msg->type) {
+            'text' => $svc->sendText($acc, $to, $payload['body'] ?? '', $payload['preview_url'] ?? null),
+            'template' => $svc->sendTemplate($acc, $to, $payload['name'], $payload['language'] ?? 'en_US', $payload['components'] ?? []),
+            'image', 'audio', 'video', 'document' => $svc->sendMedia($acc, $to, $msg->type, $payload),
+            'location' => $svc->sendLocation($acc, $to, (float)$payload['lat'], (float)$payload['lng'], $payload['name'] ?? null, $payload['address'] ?? null),
+            'interactive' => $svc->sendInteractive($acc, $to, $payload),
+            default => throw new \InvalidArgumentException('Unsupported type ' . $msg->type),
+        };
+    }
+
+    protected function recordFailure(WhatsappMessage $msg, \Throwable $e, string $status): void
+    {
+        // WhatsAppService errors carry Meta's JSON body: {"error":{"message":..,"code":..}}
+        $body = json_decode((string) strstr($e->getMessage(), '{'), true);
+        $msg->forceFill([
+            'status' => $status,
+            'error_code' => isset($body['error']['code']) ? (string) $body['error']['code'] : null,
+            'error_title' => isset($body['error']['message']) ? mb_substr((string) $body['error']['message'], 0, 255) : null,
+            'error_details' => $e->getMessage(),
+        ])->save();
     }
 }

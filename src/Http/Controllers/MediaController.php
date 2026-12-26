@@ -31,7 +31,11 @@ class MediaController extends Controller
      */
     public function show(WhatsappAccount $account, string $mediaId)
     {
-        return response()->json($this->service->getMedia($account, $mediaId));
+        try {
+            return response()->json($this->service->getMedia($account, $mediaId));
+        } catch (\RuntimeException) {
+            abort(404, 'Media not found for this account.');
+        }
     }
 
     /**
@@ -40,6 +44,7 @@ class MediaController extends Controller
     public function destroy(WhatsappAccount $account, string $mediaId)
     {
         $success = $this->service->deleteMedia($account, $mediaId);
+        abort_unless($success, 404, 'Media not found for this account.');
 
         return response()->json(['success' => $success]);
     }

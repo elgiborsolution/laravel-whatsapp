@@ -60,6 +60,7 @@ Other `config/whatsapp.php` keys:
 | `webhook_middleware` | `['api']` | Middleware for the webhook routes (signature check is always added to POST) |
 | `app_secret` | `WHATSAPP_APP_SECRET` | Verifies `X-Hub-Signature-256` on webhook POSTs; also the onboarding `client_secret` |
 | `permissions` | see below | Ability names checked with `can:` per route; rename to fit your app |
+| `tenant_attribute` | `WHATSAPP_TENANT_ATTRIBUTE` (`tenant_id`) | Attribute of the authenticated user matched against `whatsapp_accounts.tenant_id` (dot notation allowed) |
 | `tokens.max_attempts` | `5` | Failed verification attempts per phone before lockout |
 | `tokens.lockout_minutes` | `15` | Lockout / failure-counter window |
 
@@ -69,6 +70,35 @@ If multiple accounts are needed:
 
 - Insert rows into `whatsapp_accounts` table (migration provided).
 - Mark one with `is_default = 1` as the default account.
+- Set `tenant_id` on each account (see Account access below).
+
+### Account access
+
+Each row in `whatsapp_accounts` belongs to a tenant (`tenant_id`, nullable string). Every authenticated
+route that uses an account checks that the user may use it, on top of the route permission:
+
+- A user may use an account whose `tenant_id` equals the user's `tenant_attribute` (default `$user->tenant_id`).
+- An account with `tenant_id = null` (for example every account created before 2.1) can only be used by users
+  holding `WhatsApp.Accounts.Manage` (`accounts_manage`). That permission never reaches another tenant's accounts.
+- Inaccessible accounts return `404`: `POST /messages/send` (including the default-account pick, which only
+  considers accessible accounts), every `/accounts/{a}/...` route, and templates/broadcasts, which are listed and
+  read only for accessible accounts.
+- Ids in the path are checked against the account too, because a tech-provider token may reach other
+  tenants' assets: `{phoneNumberId}` must equal the account's `phone_number_id` (to manage another number of
+  the same WABA, add it as its own account row); `{mediaId}` is sent to Graph with the account's
+  `phone_number_id`, so Graph only serves or deletes media uploaded on that number; `{flowId}` must belong
+  to the account's `waba_id` (Graph lookup, fails closed). Mismatches return `404`.
+- Inbound tokens (`/tokens`, `/tokens/consume`) carry the creating user's tenant. A tenant only verifies its own
+  and tenant-less tokens, and creating a token only expires older tokens of the same tenant. Inbound webhook codes
+  verify against the receiving account's tenant. In PHP pass `createToken(..., options: ['tenant_id' => ...])` and
+  `consumeToken($phone, $text, $tenantId)`.
+- Inbound webhook messages are stored with the account matched by `metadata.phone_number_id`.
+- Single-account mode (`WHATSAPP_SINGLE_ACCOUNT`) is the app's only account and is usable by anyone with the
+  route permission.
+- There is no per-user sharing. An account is shared by every user of its tenant, which is how the package
+  already works (one WABA per business). Single-tenant apps can give every account and user the same `tenant_id`.
+- Code that calls `WhatsappAccount::resolve()`, the facade or jobs directly is not checked. Use
+  `WhatsappAccount::resolveFor($user, $id)` or the `accessibleBy($user)` scope in your own endpoints.
 
 ---
 
@@ -101,6 +131,7 @@ through role permissions automatically; otherwise define matching Gates.
 | `POST /accounts/{a}/media` | `WhatsApp.Media.Create` | Upload media |
 | `DELETE /accounts/{a}/media/{id}` | `WhatsApp.Media.Delete` | Delete media |
 | `POST /onboarding/exchange-token\|debug-token` | `WhatsApp.Accounts.Onboard` | Embedded-signup token exchange / inspect |
+| (any account route) | `WhatsApp.Accounts.Manage` (`accounts_manage`) | Use accounts with no tenant (`tenant_id` null) |
 | `GET /accounts/{a}/profile/{id}` | `WhatsApp.Profiles.View` | Read business profile |
 | `POST /accounts/{a}/profile/{id}` | `WhatsApp.Profiles.Edit` | Update business profile |
 | `GET /accounts/{a}/analytics`, `.../phone-numbers/{id}/health` | `WhatsApp.Analytics.View` | Metrics & quality |
@@ -115,7 +146,7 @@ php artisan authentication:sync-permissions WhatsApp.Templates.View WhatsApp.Tem
   WhatsApp.Broadcasts.View WhatsApp.Broadcasts.Create WhatsApp.Broadcasts.Send \
   WhatsApp.PhoneNumbers.View WhatsApp.PhoneNumbers.Edit WhatsApp.Flows.View WhatsApp.Flows.Create \
   WhatsApp.Flows.Edit WhatsApp.Flows.Publish WhatsApp.Media.View WhatsApp.Media.Create WhatsApp.Media.Delete \
-  WhatsApp.Accounts.Onboard WhatsApp.Profiles.View WhatsApp.Profiles.Edit WhatsApp.Analytics.View \
+  WhatsApp.Accounts.Onboard WhatsApp.Accounts.Manage WhatsApp.Profiles.View WhatsApp.Profiles.Edit WhatsApp.Analytics.View \
   WhatsApp.Tokens.Create WhatsApp.Tokens.Verify
 ```
 
@@ -387,7 +418,8 @@ protected $listen = [
 - Messages are sent via `SendMessageJob`.
 - Broadcasts are handled via `SendBroadcastChunkJob`.
 - Use Redis / SQS / Horizon queues for scaling.
-- Automatic retry: `tries = 3`, `backoff = 30s`.
+- Automatic retry: `tries = 3`, `backoff = 30s`. A failed attempt sets the message `status` to `retrying` and
+  records `error_code` / `error_title` / `error_details`; the final failure sets `failed`.
 
 ---
 
@@ -426,6 +458,19 @@ Test coverage includes:
 ---
 
 ## ⬆️ Upgrading
+
+### To 2.1
+
+- **Run the migrations** (adds `whatsapp_accounts.tenant_id`).
+- **Assign every existing account to a tenant**, e.g. `UPDATE whatsapp_accounts SET tenant_id = '…'`, or grant
+  `WhatsApp.Accounts.Manage` to the admins who should keep using unassigned accounts. Until then, existing accounts
+  return `404` to users without that permission. If your users keep their tenant somewhere other than `tenant_id`,
+  set `WHATSAPP_TENANT_ATTRIBUTE`.
+- Tokens created in PHP without `options['tenant_id']` stay tenant-less (any tenant's inbound code can verify them,
+  as before). Pass the tenant to scope them.
+- `{phoneNumberId}` routes now only accept the account's own `phone_number_id`.
+- Sync the new permission: `php artisan authentication:sync-permissions WhatsApp.Accounts.Manage`.
+- Messages whose provider send fails are no longer left `queued`: they become `retrying`, then `failed`.
 
 ### To 2.0
 

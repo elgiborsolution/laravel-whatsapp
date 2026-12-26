@@ -11,7 +11,7 @@ class TemplateController extends Controller
 {
     public function index(Request $r)
     {
-        return WhatsappTemplate::query()
+        return WhatsappTemplate::accessibleBy($r->user())
             ->when($r->whatsapp_account_id, fn($q,$id)=>$q->where('whatsapp_account_id',$id))
             ->paginate($r->get('per_page', 25));
     }
@@ -27,7 +27,7 @@ class TemplateController extends Controller
             'sync_to_meta' => 'boolean'
         ]);
 
-        $acc = WhatsappAccount::resolve($data['whatsapp_account_id'] ?? null);
+        $acc = WhatsappAccount::resolveFor($r->user(), $data['whatsapp_account_id'] ?? null);
         $tpl = WhatsappTemplate::create([
             'whatsapp_account_id' => $acc->id ?: ($data['whatsapp_account_id'] ?? null),
             'name' => $data['name'],
@@ -49,25 +49,25 @@ class TemplateController extends Controller
         return response()->json($tpl, 201);
     }
 
-    public function show($id) { return WhatsappTemplate::findOrFail($id); }
+    public function show($id, Request $r) { return WhatsappTemplate::accessibleBy($r->user())->findOrFail($id); }
 
     public function update($id, Request $r)
     {
-        $tpl = WhatsappTemplate::findOrFail($id);
+        $tpl = WhatsappTemplate::accessibleBy($r->user())->findOrFail($id);
         $tpl->update($r->only(['name','language','category','components','status']));
         return $tpl;
     }
 
-    public function destroy($id) {
-        $tpl = WhatsappTemplate::findOrFail($id);
+    public function destroy($id, Request $r) {
+        $tpl = WhatsappTemplate::accessibleBy($r->user())->findOrFail($id);
         $tpl->delete();
         return response()->json(['deleted'=>true]);
     }
 
-    public function syncFromMeta($id, WhatsAppService $svc)
+    public function syncFromMeta($id, WhatsAppService $svc, Request $r)
     {
-        $tpl = WhatsappTemplate::findOrFail($id);
-        $acc = WhatsappAccount::resolve($tpl->whatsapp_account_id);
+        $tpl = WhatsappTemplate::accessibleBy($r->user())->findOrFail($id);
+        $acc = WhatsappAccount::resolveFor($r->user(), $tpl->whatsapp_account_id);
         return response()->json(['message'=>'Sync placeholder - filter from $svc->listTemplates()']);
     }
 }

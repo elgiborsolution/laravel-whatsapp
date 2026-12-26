@@ -24,6 +24,7 @@ class AssetController extends Controller
      */
     public function show(WhatsappAccount $account, string $phoneNumberId)
     {
+        abort_unless($account->ownsPhoneNumber($phoneNumberId), 404);
         return response()->json($this->service->getPhoneNumber($account, $phoneNumberId));
     }
 
@@ -32,6 +33,7 @@ class AssetController extends Controller
      */
     public function register(Request $request, WhatsappAccount $account, string $phoneNumberId)
     {
+        abort_unless($account->ownsPhoneNumber($phoneNumberId), 404);
         $request->validate([
             'pin' => 'required|string|size:6',
         ]);
@@ -46,6 +48,7 @@ class AssetController extends Controller
      */
     public function verify(Request $request, WhatsappAccount $account, string $phoneNumberId)
     {
+        abort_unless($account->ownsPhoneNumber($phoneNumberId), 404);
         $request->validate([
             'code' => 'required|string',
         ]);

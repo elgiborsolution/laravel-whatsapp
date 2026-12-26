@@ -14,6 +14,7 @@ class WhatsappToken extends Model
         'metadata',
         'expires_at',
         'verified_at',
+        'tenant_id',
     ];
 
     // `token` holds an HMAC of the code, never the code itself.

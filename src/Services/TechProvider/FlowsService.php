@@ -58,6 +58,15 @@ class FlowsService
         return $res->successful();
     }
 
+    /** True only when Graph reports the flow under this account's WABA (fails closed). */
+    public function belongsToAccount(WhatsappAccount $acc, string $flowId): bool
+    {
+        if (!$acc->waba_id) return false;
+        $res = $this->client($acc)->get($this->baseUrl(rawurlencode($flowId)), ['fields' => 'whatsapp_business_account']);
+
+        return $res->successful() && (string) $res->json('whatsapp_business_account.id') === (string) $acc->waba_id;
+    }
+
     /**
      * Publish a flow.
      */

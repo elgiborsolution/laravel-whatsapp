@@ -49,8 +49,9 @@ class MediaService
      */
     public function getMedia(WhatsappAccount $acc, string $mediaId): array
     {
+        // phone_number_id: Graph only serves media uploaded on this account's number.
         $url = $this->baseUrl($mediaId);
-        $res = $this->client($acc)->get($url);
+        $res = $this->client($acc)->get($url, ['phone_number_id' => $acc->phone_number_id]);
 
         if (!$res->successful()) {
             throw new \RuntimeException('Failed to get media: ' . $res->body());
@@ -64,7 +65,7 @@ class MediaService
      */
     public function deleteMedia(WhatsappAccount $acc, string $mediaId): bool
     {
-        $url = $this->baseUrl($mediaId);
+        $url = $this->baseUrl($mediaId) . '?' . http_build_query(['phone_number_id' => $acc->phone_number_id]);
         $res = $this->client($acc)->delete($url);
 
         return $res->successful();

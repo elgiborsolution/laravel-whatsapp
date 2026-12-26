@@ -18,7 +18,7 @@ class MessageController extends Controller
             'payload' => 'required|array'
         ]);
 
-        $acc = WhatsappAccount::resolve($data['whatsapp_account_id'] ?? null);
+        $acc = WhatsappAccount::resolveFor($r->user(), $data['whatsapp_account_id'] ?? null);
 
         $msg = WhatsappMessage::create([
             'whatsapp_account_id' => $acc->id ?: ($data['whatsapp_account_id'] ?? null),

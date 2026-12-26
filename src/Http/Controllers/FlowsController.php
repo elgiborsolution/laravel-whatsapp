@@ -37,6 +37,7 @@ class FlowsController extends Controller
      */
     public function updateAsset(Request $request, WhatsappAccount $account, string $flowId)
     {
+        abort_unless($this->service->belongsToAccount($account, $flowId), 404);
         $request->validate([
             'file' => 'required|file',
         ]);
@@ -53,6 +54,7 @@ class FlowsController extends Controller
      */
     public function publish(WhatsappAccount $account, string $flowId)
     {
+        abort_unless($this->service->belongsToAccount($account, $flowId), 404);
         $success = $this->service->publishFlow($account, $flowId);
 
         return response()->json(['success' => $success]);
