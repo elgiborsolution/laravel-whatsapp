@@ -55,7 +55,8 @@ class SendBroadcastChunkJob implements ShouldQueue
                         ]);
                     });
                     if (!$msg) return;
-                    // shortcut: a hard kill between commit and push leaves the row queued; add a sweeper if seen.
+                    // A hard kill between commit and push leaves the message queued with no job:
+                    // whatsapp:broadcast-run re-dispatches it after broadcast.stuck_after_minutes.
                     try {
                         dispatch(new \ESolution\WhatsApp\Jobs\SendMessageJob($msg->id))
                             ->onConnection(config('whatsapp.queue_connection'))->onQueue(config('whatsapp.queue'));

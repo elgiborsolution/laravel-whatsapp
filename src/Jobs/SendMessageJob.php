@@ -21,14 +21,19 @@ class SendMessageJob implements ShouldQueue
 
     public function handle(WhatsAppService $svc): void
     {
+        // Claim before sending: a duplicate job (e.g. re-dispatched by the broadcast-run stuck sweeper while
+        // the original was still queued) finds the row already taken and skips, so Meta gets one request.
+        // A worker killed mid-send leaves `sending`; it is never re-sent (outcome unknown, at-most-once).
+        if (!WhatsappMessage::whereKey($this->messageId)->whereIn('status', ['queued', 'retrying'])->update(['status' => 'sending'])) {
+            return;
+        }
         $msg = WhatsappMessage::find($this->messageId);
-        if (!$msg) return;
-
-        $acc = WhatsappAccount::resolve($msg->whatsapp_account_id);
         $payload = $msg->payload;
         $to = $msg->to;
 
+        // Everything that can throw after the claim stays in the try, so the row never stays `sending` without a send.
         try {
+            $acc = WhatsappAccount::resolve($msg->whatsapp_account_id);
             $resp = $this->send($svc, $acc, $msg, $to, $payload);
         } catch (\Throwable $e) {
             // The queue retries up to $tries; the last attempt (or failed()) marks the message failed.

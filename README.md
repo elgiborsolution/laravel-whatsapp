@@ -69,6 +69,7 @@ Other `config/whatsapp.php` keys:
 | `queue` | `WHATSAPP_QUEUE` (`null`) | Queue name for all package jobs; `null` = the connection's default queue |
 | `broadcast.max_retries` | `3` | Retries of a failed `SendBroadcastChunkJob` after the first attempt |
 | `broadcast.retry_delay_seconds` | `30` | Seconds between `SendBroadcastChunkJob` attempts |
+| `broadcast.stuck_after_minutes` | `30` | `whatsapp:broadcast-run` re-dispatches broadcast messages still `queued` this long (`WHATSAPP_BROADCAST_STUCK_AFTER_MINUTES`, `0` = off) |
 
 ### Multi Account
 
@@ -432,6 +433,38 @@ protected $listen = [
   message is queued, so overlapping chunk jobs never queue it twice; if queueing fails it goes back to `pending`.
 - `SendMessageJob` retry: `tries = 3`, `backoff = 30s`. A failed attempt sets the message `status` to `retrying` and
   records `error_code` / `error_title` / `error_details`; the final failure sets `failed`.
+- `SendMessageJob` first claims the message atomically (`queued`/`retrying` → `sending`) and does nothing if the claim
+  fails, so a duplicate job never sends twice. A message still `sending` after a worker was killed mid-request is not
+  re-sent (Meta may already have it); check such rows manually.
+- Stuck recovery: if a worker dies after a recipient is claimed but before its `SendMessageJob` is queued, the message stays
+  `queued` with no job. `whatsapp:broadcast-run` (schedule it every minute) re-dispatches broadcast messages still `queued`
+  `broadcast.stuck_after_minutes` (30) after their last update, at most once per threshold per message. If your queue backlog
+  can exceed that, a duplicate job may be queued, but the claim above makes it a no-op; raise the threshold to avoid the noise.
+
+## 🧪 Testing your app
+
+`WhatsAppFake` fakes the Graph API over HTTP (only `whatsapp.base_url`), so the real service, jobs and status bookkeeping run;
+`WhatsAppWebhook` builds Meta-signed webhook requests; `WhatsappAccount::factory()` / `WhatsappMessage::factory()` create rows.
+
+```php
+use ESolution\WhatsApp\Models\{WhatsappAccount, WhatsappMessage};
+use ESolution\WhatsApp\Testing\{WhatsAppFake, WhatsAppWebhook};
+
+$fake = WhatsAppFake::fake();                       // also sets a random app_secret used by the webhook builder
+WhatsappAccount::factory()->default()->create();
+$this->postJson('/whatsapp/messages/send', ['to' => '0812345678', 'type' => 'text', 'payload' => ['body' => 'Hi']]);
+$fake->assertMessageSent('0812345678', fn (array $body) => $body['text']['body'] === 'Hi');
+WhatsAppWebhook::delivered(WhatsappMessage::first())->send($this)->assertOk();
+$this->assertSame('delivered', WhatsappMessage::first()->status);
+```
+
+- Failures: `$fake->failNext('send', 401)` (Meta error body, code 190) or `failNext('send', new ConnectionException('timeout'))`.
+- Other assertions: `assertMessageNotSent`, `assertSentCount`, `assertNothingSent`, `assertMarkedRead`, `assertTemplateCreated`.
+- Webhooks: `sent|delivered|read|failed($message)`, `inboundText($from, $text, $account)`, `inbound($from, [...])`;
+  `withSecret('wrong')` / `unsigned()` for rejection tests; `toRequest()` returns `[method, uri, body, headers]`.
+- Sends run in a queued job: use the `sync` queue in tests (or `Queue::fake()` and assert `SendMessageJob`).
+- Register your own `Http::fake` stubs for other Graph endpoints (media, flows, ...) before `WhatsAppFake::fake()`; the fake
+  answers them with a 400 "not faked" otherwise.
 
 ---
 
@@ -470,6 +503,13 @@ Test coverage includes:
 ---
 
 ## ⬆️ Upgrading
+
+### To 2.4
+
+- Only if your code dispatches `SendMessageJob` itself: the job now sends only messages in status `queued` or `retrying`
+  (it marks them `sending` first) and silently skips any other status. Set the message back to `queued` before
+  dispatching (e.g. to re-send a `failed` one). Otherwise nothing to change.
+- Keep `whatsapp:broadcast-run` scheduled every minute: it now also recovers stuck broadcast messages.
 
 ### To 2.2
 

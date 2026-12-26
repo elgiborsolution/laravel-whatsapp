@@ -34,6 +34,25 @@ class SendMessageJobFailureTest extends TestCase
         $this->assertStringContainsString('bad token', $msg->error_details);
     }
 
+    public function test_account_resolution_failure_after_claim_does_not_strand_message_in_sending(): void
+    {
+        Http::fake(['*' => Http::response(['messages' => [['id' => 'wamid.R']]])]);
+        $msg = WhatsappMessage::create(['whatsapp_account_id' => null, 'to' => '628', 'type' => 'text', 'payload' => ['body' => 'x'], 'status' => 'queued']);
+
+        try {
+            app()->call([new SendMessageJob($msg->id), 'handle']); // no account at all: resolve() throws
+            $this->fail('expected rethrow');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        }
+        $this->assertSame('retrying', $msg->fresh()->status);
+        Http::assertNothingSent();
+
+        // The queue's retry can claim it again once an account exists.
+        WhatsappAccount::create(['name' => 'a', 'phone_number_id' => 'PN1', 'access_token' => 't']);
+        app()->call([new SendMessageJob($msg->id), 'handle']);
+        $this->assertSame('sent', $msg->fresh()->status);
+    }
+
     public function test_final_failure_marks_message_failed(): void
     {
         $msg = $this->message();

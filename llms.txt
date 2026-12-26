@@ -5,6 +5,7 @@
 - Facade `WhatsApp` → `ESolution\WhatsApp\Services\WhatsAppService`.
 - Management routes under `/whatsapp` require `auth:api` and `WhatsApp.<Resource>.<Action>` abilities; `/whatsapp/webhook` is verified with `X-Hub-Signature-256`.
 - Events: `whatsapp.token.verified`, `whatsapp.token.verified.{type}`, `whatsapp.call_permission.updated`.
+- Testing: `ESolution\WhatsApp\Testing\WhatsAppFake::fake()` (Graph API over Http::fake) and `WhatsAppWebhook` (signed webhook requests); factories for `WhatsappAccount` / `WhatsappMessage`.
 
 ## Docs
 

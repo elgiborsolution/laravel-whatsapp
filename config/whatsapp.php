@@ -72,6 +72,9 @@ return [
         // SendBroadcastChunkJob: retries after the first attempt, and seconds between attempts.
         'max_retries' => 3,
         'retry_delay_seconds' => 30,
+        // whatsapp:broadcast-run re-dispatches SendMessageJob for broadcast messages still `queued` this
+        // many minutes after their last update (job lost to a worker crash). 0 disables the sweep.
+        'stuck_after_minutes' => env('WHATSAPP_BROADCAST_STUCK_AFTER_MINUTES', 30),
     ],
 
     // Queue connection for all package jobs (null = the app's default connection).
