@@ -426,7 +426,8 @@ protected $listen = [
 - Use Redis / SQS / Horizon queues for scaling.
 - Jobs go to `queue_connection` (`WHATSAPP_QUEUE_CONNECTION`) on queue `queue` (`WHATSAPP_QUEUE`).
 - `SendBroadcastChunkJob` retries `broadcast.max_retries` times, `broadcast.retry_delay_seconds` apart; a retried
-  chunk only queues recipients still `pending`.
+  chunk only queues recipients still `pending`. Each recipient is claimed atomically (`pending` → `queued`) before its
+  message is queued, so overlapping chunk jobs never queue it twice; if queueing fails it goes back to `pending`.
 - `SendMessageJob` retry: `tries = 3`, `backoff = 30s`. A failed attempt sets the message `status` to `retrying` and
   records `error_code` / `error_title` / `error_details`; the final failure sets `failed`.
 
@@ -480,7 +481,8 @@ Test coverage includes:
 - In that compatibility case `ForwardWebhookJob` now also uses the connection (it used the value as a queue name).
 - `SendBroadcastChunkJob` now reads `broadcast.max_retries` (default 3 → 4 attempts, was 2) and
   `broadcast.retry_delay_seconds` (default 30 s, unchanged).
-- Published config: add the `queue_connection` key (see `config/whatsapp.php`); without it the default `null` applies.
+- Published config: nothing to add. Missing top-level keys are filled from the package config, so
+  `WHATSAPP_QUEUE_CONNECTION` is read even if your published `config/whatsapp.php` has no `queue_connection` key.
 
 ### To 2.1
 

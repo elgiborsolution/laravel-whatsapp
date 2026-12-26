@@ -111,4 +111,39 @@ class QueueConfigTest extends TestCase
 
         Queue::assertPushed(SendMessageJob::class, 1);
     }
+
+    public function test_recipient_claimed_by_a_concurrent_chunk_job_is_not_sent_again(): void
+    {
+        Queue::fake();
+        $acc = WhatsappAccount::create(['name' => 'a', 'phone_number_id' => 'PN', 'access_token' => 't']);
+        $b = WhatsappBroadcast::create(['whatsapp_account_id' => $acc->id, 'name' => 'b', 'type' => 'text', 'payload' => ['body' => 'x'], 'status' => 'running', 'chunk_size' => 10, 'rate_per_min' => 60]);
+        $rec = WhatsappBroadcastRecipient::create(['whatsapp_broadcast_id' => $b->id, 'to' => '628', 'status' => 'pending']);
+
+        // Another worker claims the row after this job read it as pending.
+        WhatsappBroadcastRecipient::retrieved(fn ($r) => WhatsappBroadcastRecipient::whereKey($r->id)->update(['status' => 'queued']));
+
+        (new SendBroadcastChunkJob($b->id, [$rec->id]))->handle();
+
+        Queue::assertNotPushed(SendMessageJob::class);
+        $this->assertSame(0, \ESolution\WhatsApp\Models\WhatsappMessage::count());
+    }
+
+    public function test_claimed_recipient_returns_to_pending_when_queueing_fails(): void
+    {
+        Queue::fake();
+        $acc = WhatsappAccount::create(['name' => 'a', 'phone_number_id' => 'PN', 'access_token' => 't']);
+        $b = WhatsappBroadcast::create(['whatsapp_account_id' => $acc->id, 'name' => 'b', 'type' => 'text', 'payload' => ['body' => 'x'], 'status' => 'running', 'chunk_size' => 10, 'rate_per_min' => 60]);
+        $rec = WhatsappBroadcastRecipient::create(['whatsapp_broadcast_id' => $b->id, 'to' => '628', 'status' => 'pending']);
+        \ESolution\WhatsApp\Models\WhatsappMessage::creating(fn () => throw new \RuntimeException('db down'));
+
+        try {
+            (new SendBroadcastChunkJob($b->id, [$rec->id]))->handle();
+            $this->fail('expected exception');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('db down', $e->getMessage());
+        }
+
+        $this->assertSame('pending', $rec->fresh()->status);
+        Queue::assertNotPushed(SendMessageJob::class);
+    }
 }

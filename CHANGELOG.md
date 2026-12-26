@@ -12,7 +12,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   for `ForwardWebhookJob`. Every job now uses `queue_connection` as connection and `queue` as queue name.
 - `broadcast.max_retries` and `broadcast.retry_delay_seconds` were never read. `SendBroadcastChunkJob` now uses them
   (`tries` = 1 + `max_retries`, `backoff` = `retry_delay_seconds`); default attempts go from 2 to 4.
-- A retried `SendBroadcastChunkJob` re-queued recipients it had already queued. It now only queues `pending` ones.
+- A retried or overlapping `SendBroadcastChunkJob` (`whatsapp:broadcast-run` re-dispatches pending recipients each run)
+  could queue the same recipient twice. Each recipient is now claimed with a conditional `pending` → `queued` update;
+  only the job that claimed it queues the message. If queueing fails the recipient goes back to `pending`.
 
 ### Deprecated
 - Setting `WHATSAPP_QUEUE` to a connection name. It still selects that connection while `queue_connection` is null;

@@ -35,7 +35,7 @@ php artisan migrate
 - Tech Provider services (`ESolution\WhatsApp\Services\TechProvider\`, singletons): `AssetService`, `FlowsService`, `MediaService`,
   `OnboardingService`, `ProfileService`, `AnalyticsService`.
 - Jobs: `SendMessageJob` (tries 3, backoff 30 s; failed attempt → `retrying`, last → `failed` with `error_*`),
-  `SendBroadcastChunkJob` (1 + `broadcast.max_retries` tries, `broadcast.retry_delay_seconds` backoff; only queues `pending` recipients), `ForwardWebhookJob` (tries 3, 30 s timeout).
+  `SendBroadcastChunkJob` (1 + `broadcast.max_retries` tries, `broadcast.retry_delay_seconds` backoff; claims each recipient atomically `pending` → `queued`, reverts to `pending` if queueing fails), `ForwardWebhookJob` (tries 3, 30 s timeout).
 - Command: `whatsapp:broadcast-run {--id=}` enqueues due `scheduled`/`running` broadcasts in chunks.
 - Phone numbers are normalized: non-digits stripped, leading `0` → `62`.
 

@@ -39,17 +39,27 @@ class SendBroadcastChunkJob implements ShouldQueue
                 'wa-broadcast:' . $acc->phone_number_id,
                 $rpm,
                 function () use ($b, $acc, $rec) {
-                    $msg = WhatsappMessage::create([
-                        'whatsapp_account_id' => $acc->id ?: null,
-                        'to'   => $rec->to,
-                        'type' => $b->type,
-                        'payload' => array_merge($b->payload, ['broadcast_id' => $b->id]),
-                        'status' => 'queued',
-                    ]);
-                    dispatch(new \ESolution\WhatsApp\Jobs\SendMessageJob($msg->id))
-                        ->onConnection(config('whatsapp.queue_connection'))->onQueue(config('whatsapp.queue'));
-                    $rec->status = 'queued';
-                    $rec->save();
+                    // Atomic claim: an overlapping chunk job (broadcast-run re-dispatches pending rows) skips it.
+                    if (!WhatsappBroadcastRecipient::whereKey($rec->id)->where('status', 'pending')->update(['status' => 'queued'])) {
+                        return;
+                    }
+                    $msg = null;
+                    try {
+                        $msg = WhatsappMessage::create([
+                            'whatsapp_account_id' => $acc->id ?: null,
+                            'to'   => $rec->to,
+                            'type' => $b->type,
+                            'payload' => array_merge($b->payload, ['broadcast_id' => $b->id]),
+                            'status' => 'queued',
+                        ]);
+                        dispatch(new \ESolution\WhatsApp\Jobs\SendMessageJob($msg->id))
+                            ->onConnection(config('whatsapp.queue_connection'))->onQueue(config('whatsapp.queue'));
+                    } catch (\Throwable $e) {
+                        // Not queued: release the claim so a retry or the next broadcast-run picks it up.
+                        WhatsappBroadcastRecipient::whereKey($rec->id)->update(['status' => 'pending']);
+                        $msg?->forceFill(['status' => 'failed', 'error_details' => $e->getMessage()])->save();
+                        throw $e;
+                    }
                 },
                 60
             );
