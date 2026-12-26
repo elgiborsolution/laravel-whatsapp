@@ -14,7 +14,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   (`tries` = 1 + `max_retries`, `backoff` = `retry_delay_seconds`); default attempts go from 2 to 4.
 - A retried or overlapping `SendBroadcastChunkJob` (`whatsapp:broadcast-run` re-dispatches pending recipients each run)
   could queue the same recipient twice. Each recipient is now claimed with a conditional `pending` → `queued` update;
-  only the job that claimed it queues the message. If queueing fails the recipient goes back to `pending`.
+  only the job that claimed it queues the message (claim and message row are written in one transaction). If queueing fails the recipient goes back to `pending`.
 
 ### Deprecated
 - Setting `WHATSAPP_QUEUE` to a connection name. It still selects that connection while `queue_connection` is null;
