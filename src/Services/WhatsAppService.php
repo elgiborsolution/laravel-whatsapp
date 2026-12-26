@@ -182,9 +182,12 @@ class WhatsAppService
         };
 
         // One open token per phone: guesses can only ever be tested against a single code.
-        WhatsappToken::active()->where('phone', $phone)->update(['expires_at' => now()]);
+        $tenant = isset($options['tenant_id']) ? (string) $options['tenant_id'] : null;
+        WhatsappToken::active()->where('phone', $phone)->where(fn ($q) => $tenant === null ? $q->whereNull('tenant_id') : $q->where('tenant_id', $tenant))
+            ->update(['expires_at' => now()]);
 
         $token = WhatsappToken::create([
+            'tenant_id' => $tenant,
             'phone' => $phone,
             'token' => WhatsappToken::hashCode($code),
             'type' => $type,
@@ -205,15 +208,18 @@ class WhatsAppService
      * matches nothing is one failed attempt for the phone; after `tokens.max_attempts`
      * the phone is locked for `tokens.lockout_minutes` (across new tokens too).
      */
-    public function consumeToken(string $phone, string $text): ?WhatsappToken
+    public function consumeToken(string $phone, string $text, ?string $tenantId = null): ?WhatsappToken
     {
         $phone = $this->normalizePhone($phone);
-        $tokens = WhatsappToken::active()->where('phone', $phone)->get();
+        // A tenant only reaches its own tokens and tenant-less (app-level) ones; never another tenant's.
+        $tokens = WhatsappToken::active()->where('phone', $phone)
+            ->where(fn ($q) => $q->whereNull('tenant_id')->when($tenantId !== null, fn ($q) => $q->orWhere('tenant_id', $tenantId)))
+            ->get();
         if ($tokens->isEmpty()) {
             return null;
         }
 
-        $failKey = "whatsapp:token-failures:{$phone}";
+        $failKey = "whatsapp:token-failures:{$tenantId}:{$phone}";
         if ((int) Cache::get($failKey, 0) >= (int) config('whatsapp.tokens.max_attempts', 5)) {
             return null;
         }

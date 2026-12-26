@@ -16,6 +16,7 @@ class ProfileController extends Controller
      */
     public function show(WhatsappAccount $account, string $phoneNumberId)
     {
+        abort_unless($account->ownsPhoneNumber($phoneNumberId), 404);
         return response()->json($this->service->getProfile($account, $phoneNumberId));
     }
 
@@ -24,6 +25,7 @@ class ProfileController extends Controller
      */
     public function update(Request $request, WhatsappAccount $account, string $phoneNumberId)
     {
+        abort_unless($account->ownsPhoneNumber($phoneNumberId), 404);
         $request->validate([
             'about' => 'nullable|string',
             'address' => 'nullable|string',

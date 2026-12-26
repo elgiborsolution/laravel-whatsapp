@@ -53,6 +53,12 @@ class WhatsappAccount extends Model
         return static::accessibleBy(auth()->user())->where($field ?? $this->getRouteKeyName(), $value)->first();
     }
 
+    /** Phone-number routes only act on the account's own number (a shared provider token could reach others). */
+    public function ownsPhoneNumber(string $phoneNumberId): bool
+    {
+        return $this->phone_number_id !== null && hash_equals((string) $this->phone_number_id, $phoneNumberId);
+    }
+
     public static function tenantOf(?Authenticatable $user): ?string
     {
         $tenant = $user ? data_get($user, config('whatsapp.tenant_attribute', 'tenant_id')) : null;

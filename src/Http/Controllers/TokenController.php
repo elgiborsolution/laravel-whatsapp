@@ -2,6 +2,7 @@
 
 namespace ESolution\WhatsApp\Http\Controllers;
 
+use ESolution\WhatsApp\Models\WhatsappAccount;
 use ESolution\WhatsApp\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -29,7 +30,7 @@ class TokenController extends Controller
             $request->phone,
             $request->input('type', 'otp'),
             $request->input('metadata', []),
-            $request->input('options', [])
+            ['tenant_id' => WhatsappAccount::tenantOf($request->user())] + $request->input('options', [])
         );
 
         // Never return the code: whoever holds it could verify on the user's behalf.
@@ -46,7 +47,7 @@ class TokenController extends Controller
             'text' => 'required|string|max:1024',
         ]);
 
-        $token = $this->service->consumeToken($request->phone, $request->text);
+        $token = $this->service->consumeToken($request->phone, $request->text, WhatsappAccount::tenantOf($request->user()));
 
         if (!$token) {
             return response()->json(['message' => 'Token not found or expired'], 404);

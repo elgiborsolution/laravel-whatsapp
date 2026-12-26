@@ -10,6 +10,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   routes, the default-account pick, and template/broadcast listing and reads. Other accounts return 404.
   Accounts with no tenant, including all existing rows, are restricted to the new `WhatsApp.Accounts.Manage`
   permission. See README "Upgrading → To 2.1".
+- Path ids are tied to the account: `{phoneNumberId}` must be the account's `phone_number_id`, media calls are
+  scoped by the account's `phone_number_id` at Graph, and `{flowId}` must belong to the account's WABA (404 otherwise).
+- Inbound tokens are tenant-scoped (`whatsapp_tokens.tenant_id`). A tenant cannot verify or expire another
+  tenant's tokens; webhook codes verify against the receiving account's tenant.
 
 ### Fixed
 - A failed provider send left the message `queued`. Each failed attempt now records `error_code`, `error_title`

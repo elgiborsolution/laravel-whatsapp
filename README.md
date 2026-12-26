@@ -83,6 +83,15 @@ route that uses an account checks that the user may use it, on top of the route 
 - Inaccessible accounts return `404`: `POST /messages/send` (including the default-account pick, which only
   considers accessible accounts), every `/accounts/{a}/...` route, and templates/broadcasts, which are listed and
   read only for accessible accounts.
+- Ids in the path are checked against the account too, because a tech-provider token may reach other
+  tenants' assets: `{phoneNumberId}` must equal the account's `phone_number_id` (to manage another number of
+  the same WABA, add it as its own account row); `{mediaId}` is sent to Graph with the account's
+  `phone_number_id`, so Graph only serves or deletes media uploaded on that number; `{flowId}` must belong
+  to the account's `waba_id` (Graph lookup, fails closed). Mismatches return `404`.
+- Inbound tokens (`/tokens`, `/tokens/consume`) carry the creating user's tenant. A tenant only verifies its own
+  and tenant-less tokens, and creating a token only expires older tokens of the same tenant. Inbound webhook codes
+  verify against the receiving account's tenant. In PHP pass `createToken(..., options: ['tenant_id' => ...])` and
+  `consumeToken($phone, $text, $tenantId)`.
 - Inbound webhook messages are stored with the account matched by `metadata.phone_number_id`.
 - Single-account mode (`WHATSAPP_SINGLE_ACCOUNT`) is the app's only account and is usable by anyone with the
   route permission.
@@ -457,6 +466,9 @@ Test coverage includes:
   `WhatsApp.Accounts.Manage` to the admins who should keep using unassigned accounts. Until then, existing accounts
   return `404` to users without that permission. If your users keep their tenant somewhere other than `tenant_id`,
   set `WHATSAPP_TENANT_ATTRIBUTE`.
+- Tokens created in PHP without `options['tenant_id']` stay tenant-less (any tenant's inbound code can verify them,
+  as before). Pass the tenant to scope them.
+- `{phoneNumberId}` routes now only accept the account's own `phone_number_id`.
 - Sync the new permission: `php artisan authentication:sync-permissions WhatsApp.Accounts.Manage`.
 - Messages whose provider send fails are no longer left `queued`: they become `retrying`, then `failed`.
 

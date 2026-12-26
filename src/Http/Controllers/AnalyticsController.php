@@ -35,6 +35,7 @@ class AnalyticsController extends Controller
      */
     public function phoneHealth(WhatsappAccount $account, string $phoneNumberId)
     {
+        abort_unless($account->ownsPhoneNumber($phoneNumberId), 404);
         return response()->json($this->service->getPhoneNumberHealth($account, $phoneNumberId));
     }
 }
