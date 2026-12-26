@@ -11,3 +11,5 @@ logs/security/
 vendor/
 .phpunit.result.cache
 composer.lock
+
+.phpstan.cache/

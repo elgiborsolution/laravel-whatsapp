@@ -4,6 +4,7 @@ namespace ESolution\WhatsApp\Http\Controllers;
 
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\Request;
+use ElgiborSolution\Support\Http\ApiResponse;
 use Illuminate\Routing\Controller;
 use ESolution\WhatsApp\Models\{WhatsappBroadcast, WhatsappBroadcastRecipient, WhatsappAccount};
 
@@ -13,9 +14,12 @@ class BroadcastController extends Controller
     #[QueryParameter('status', 'Only broadcasts with this status (draft, scheduled, paused, ...).', type: 'string')]
     public function index(Request $r)
     {
-        return WhatsappBroadcast::accessibleBy($r->user())
+        // per_page is capped at 100 (both modes).
+        $page = WhatsappBroadcast::accessibleBy($r->user())
             ->when($r->status, fn($q,$s)=>$q->where('status',$s))
-            ->paginate($r->get('per_page', 25));
+            ->paginate(min(max((int) $r->get('per_page', 25), 1), 100));
+
+        return ApiResponse::enabled() ? ApiResponse::paginated($page) : $page;
     }
 
     /**
@@ -61,7 +65,7 @@ class BroadcastController extends Controller
             WhatsappBroadcastRecipient::insert($chunk);
         }
 
-        return response()->json(['id'=>$b->id,'created'=>true]);
+        return ApiResponse::enabled() ? ApiResponse::success(['id'=>$b->id,'created'=>true]) : response()->json(['id'=>$b->id,'created'=>true]);
     }
 
     /** Schedule a broadcast; `whatsapp:broadcast-run` sends it from `scheduled_at`. */
@@ -72,19 +76,19 @@ class BroadcastController extends Controller
         $b->scheduled_at = $data['scheduled_at'];
         $b->status = 'scheduled';
         $b->save();
-        return response()->json(['scheduled'=>true]);
+        return ApiResponse::enabled() ? ApiResponse::success(['scheduled'=>true]) : response()->json(['scheduled'=>true]);
     }
 
     /** Pause a broadcast. */
     public function pause($id, Request $r) {
         $b = WhatsappBroadcast::accessibleBy($r->user())->findOrFail($id);
         $b->status = 'paused'; $b->save();
-        return ['paused'=>true];
+        return ApiResponse::enabled() ? ApiResponse::success(['paused'=>true]) : ['paused'=>true];
     }
     /** Resume a paused broadcast (status back to `scheduled`). */
     public function resume($id, Request $r) {
         $b = WhatsappBroadcast::accessibleBy($r->user())->findOrFail($id);
         $b->status = 'scheduled'; $b->save();
-        return ['resumed'=>true];
+        return ApiResponse::enabled() ? ApiResponse::success(['resumed'=>true]) : ['resumed'=>true];
     }
 }

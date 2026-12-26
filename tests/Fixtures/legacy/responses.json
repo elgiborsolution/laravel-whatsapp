@@ -1,0 +1,226 @@
+{
+    "webhook_verify_200": {
+        "status": 200,
+        "body": "CH42"
+    },
+    "webhook_verify_403": {
+        "status": 403,
+        "body": "Invalid verify token"
+    },
+    "webhook_post_200": {
+        "status": 200,
+        "body": "{\"ok\":true}"
+    },
+    "webhook_post_401": {
+        "status": 401,
+        "body": "{\"message\":\"Invalid signature\"}"
+    },
+    "unauthenticated_401": {
+        "status": 401,
+        "body": "{\"message\":\"Unauthenticated.\"}"
+    },
+    "forbidden_403": {
+        "status": 403,
+        "body": "{\n    \"message\": \"This action is unauthorized.\"\n}"
+    },
+    "template_store_422": {
+        "status": 422,
+        "body": "{\"message\":\"The name field is required. (and 2 more errors)\",\"errors\":{\"name\":[\"The name field is required.\"],\"language\":[\"The language field is required.\"],\"components\":[\"The components field is required.\"]}}"
+    },
+    "template_store_201": {
+        "status": 201,
+        "body": "{\"whatsapp_account_id\":1,\"name\":\"welcome\",\"language\":\"id\",\"category\":\"UTILITY\",\"status\":\"PENDING\",\"components\":[{\"type\":\"BODY\",\"text\":\"Hi\"}],\"updated_at\":\"2026-12-01T10:00:00.000000Z\",\"created_at\":\"2026-12-01T10:00:00.000000Z\",\"id\":1}"
+    },
+    "templates_index_200": {
+        "status": 200,
+        "body": "{\"current_page\":1,\"data\":[{\"id\":1,\"whatsapp_account_id\":1,\"name\":\"welcome\",\"language\":\"id\",\"category\":\"UTILITY\",\"status\":\"PENDING\",\"components\":[{\"type\":\"BODY\",\"text\":\"Hi\"}],\"created_at\":\"2026-12-01T10:00:00.000000Z\",\"updated_at\":\"2026-12-01T10:00:00.000000Z\"}],\"first_page_url\":\"http:\\/\\/localhost\\/whatsapp\\/templates?page=1\",\"from\":1,\"last_page\":1,\"last_page_url\":\"http:\\/\\/localhost\\/whatsapp\\/templates?page=1\",\"links\":[{\"url\":null,\"label\":\"&laquo; Previous\",\"page\":null,\"active\":false},{\"url\":\"http:\\/\\/localhost\\/whatsapp\\/templates?page=1\",\"label\":\"1\",\"page\":1,\"active\":true},{\"url\":null,\"label\":\"Next &raquo;\",\"page\":null,\"active\":false}],\"next_page_url\":null,\"path\":\"http:\\/\\/localhost\\/whatsapp\\/templates\",\"per_page\":10,\"prev_page_url\":null,\"to\":1,\"total\":1}"
+    },
+    "template_show_200": {
+        "status": 200,
+        "body": "{\"id\":1,\"whatsapp_account_id\":1,\"name\":\"welcome\",\"language\":\"id\",\"category\":\"UTILITY\",\"status\":\"PENDING\",\"components\":[{\"type\":\"BODY\",\"text\":\"Hi\"}],\"created_at\":\"2026-12-01T10:00:00.000000Z\",\"updated_at\":\"2026-12-01T10:00:00.000000Z\"}"
+    },
+    "template_show_404": {
+        "status": 404,
+        "body": "{\n    \"message\": \"No query results for model [ESolution\\\\WhatsApp\\\\Models\\\\WhatsappTemplate] 999\"\n}"
+    },
+    "template_update_200": {
+        "status": 200,
+        "body": "{\"id\":1,\"whatsapp_account_id\":1,\"name\":\"welcome2\",\"language\":\"id\",\"category\":\"UTILITY\",\"status\":\"PENDING\",\"components\":[{\"type\":\"BODY\",\"text\":\"Hi\"}],\"created_at\":\"2026-12-01T10:00:00.000000Z\",\"updated_at\":\"2026-12-01T10:00:00.000000Z\"}"
+    },
+    "template_sync_200": {
+        "status": 200,
+        "body": "{\"message\":\"Sync placeholder - filter from $svc->listTemplates()\"}"
+    },
+    "template_destroy_200": {
+        "status": 200,
+        "body": "{\"deleted\":true}"
+    },
+    "message_send_200": {
+        "status": 200,
+        "body": "{\"queued\":true,\"message_id\":2}"
+    },
+    "message_send_422": {
+        "status": 422,
+        "body": "{\"message\":\"The type field is required. (and 1 more error)\",\"errors\":{\"type\":[\"The type field is required.\"],\"payload\":[\"The payload field is required.\"]}}"
+    },
+    "message_send_404_foreign_account": {
+        "status": 404,
+        "body": "{\n    \"message\": \"No query results for model [ESolution\\\\WhatsApp\\\\Models\\\\WhatsappAccount] 3\"\n}"
+    },
+    "broadcast_store_200": {
+        "status": 200,
+        "body": "{\"id\":1,\"created\":true}"
+    },
+    "broadcasts_index_200": {
+        "status": 200,
+        "body": "{\"current_page\":1,\"data\":[{\"id\":1,\"whatsapp_account_id\":1,\"name\":\"promo\",\"type\":\"text\",\"payload\":{\"body\":\"x\"},\"scheduled_at\":null,\"status\":\"draft\",\"chunk_size\":100,\"rate_per_min\":60,\"created_at\":\"2026-12-01T10:00:00.000000Z\",\"updated_at\":\"2026-12-01T10:00:00.000000Z\"}],\"first_page_url\":\"http:\\/\\/localhost\\/whatsapp\\/broadcasts?page=1\",\"from\":1,\"last_page\":1,\"last_page_url\":\"http:\\/\\/localhost\\/whatsapp\\/broadcasts?page=1\",\"links\":[{\"url\":null,\"label\":\"&laquo; Previous\",\"page\":null,\"active\":false},{\"url\":\"http:\\/\\/localhost\\/whatsapp\\/broadcasts?page=1\",\"label\":\"1\",\"page\":1,\"active\":true},{\"url\":null,\"label\":\"Next &raquo;\",\"page\":null,\"active\":false}],\"next_page_url\":null,\"path\":\"http:\\/\\/localhost\\/whatsapp\\/broadcasts\",\"per_page\":25,\"prev_page_url\":null,\"to\":1,\"total\":1}"
+    },
+    "broadcast_schedule_422": {
+        "status": 422,
+        "body": "{\"message\":\"The scheduled at field is required.\",\"errors\":{\"scheduled_at\":[\"The scheduled at field is required.\"]}}"
+    },
+    "broadcast_schedule_200": {
+        "status": 200,
+        "body": "{\"scheduled\":true}"
+    },
+    "broadcast_schedule_404": {
+        "status": 404,
+        "body": "{\n    \"message\": \"No query results for model [ESolution\\\\WhatsApp\\\\Models\\\\WhatsappBroadcast] 999\"\n}"
+    },
+    "broadcast_pause_200": {
+        "status": 200,
+        "body": "{\"paused\":true}"
+    },
+    "broadcast_resume_200": {
+        "status": 200,
+        "body": "{\"resumed\":true}"
+    },
+    "phone_numbers_200": {
+        "status": 200,
+        "body": "{\"data\":[{\"id\":\"PN1\",\"display_phone_number\":\"+62 811\"}]}"
+    },
+    "phone_numbers_404_foreign_account": {
+        "status": 404,
+        "body": "{\n    \"message\": \"No query results for model [ESolution\\\\WhatsApp\\\\Models\\\\WhatsappAccount] 3\"\n}"
+    },
+    "phone_numbers_500_graph_error": {
+        "status": 500,
+        "body": "{\n    \"message\": \"Server Error\"\n}"
+    },
+    "phone_number_show_200": {
+        "status": 200,
+        "body": "{\"success\":true,\"id\":\"PN1\",\"quality_rating\":\"GREEN\"}"
+    },
+    "phone_number_show_404_not_owned": {
+        "status": 404,
+        "body": "{\n    \"message\": \"\"\n}"
+    },
+    "phone_number_register_200": {
+        "status": 200,
+        "body": "{\"success\":true}"
+    },
+    "phone_number_register_422": {
+        "status": 422,
+        "body": "{\"message\":\"The pin field must be 6 characters.\",\"errors\":{\"pin\":[\"The pin field must be 6 characters.\"]}}"
+    },
+    "phone_number_verify_200": {
+        "status": 200,
+        "body": "{\"success\":true}"
+    },
+    "flows_index_200": {
+        "status": 200,
+        "body": "{\"data\":[{\"id\":\"FLOW1\",\"name\":\"Survey\",\"status\":\"DRAFT\"}]}"
+    },
+    "flow_store_200": {
+        "status": 200,
+        "body": "{\"id\":\"FLOW1\"}"
+    },
+    "flow_store_422": {
+        "status": 422,
+        "body": "{\"message\":\"The name field is required. (and 1 more error)\",\"errors\":{\"name\":[\"The name field is required.\"],\"categories\":[\"The categories field is required.\"]}}"
+    },
+    "flow_asset_200": {
+        "status": 200,
+        "body": "{\"success\":true}"
+    },
+    "flow_publish_200": {
+        "status": 200,
+        "body": "{\"success\":true}"
+    },
+    "media_store_200": {
+        "status": 200,
+        "body": "{\"id\":\"MEDIA1\"}"
+    },
+    "media_show_200": {
+        "status": 200,
+        "body": "{\"id\":\"MEDIA1\",\"url\":\"https:\\/\\/lookaside.example\\/x\",\"mime_type\":\"image\\/png\"}"
+    },
+    "media_show_404": {
+        "status": 404,
+        "body": "{\n    \"message\": \"Media not found for this account.\"\n}"
+    },
+    "media_destroy_200": {
+        "status": 200,
+        "body": "{\"success\":true}"
+    },
+    "media_destroy_404": {
+        "status": 404,
+        "body": "{\n    \"message\": \"Media not found for this account.\"\n}"
+    },
+    "onboarding_exchange_200": {
+        "status": 200,
+        "body": "{\"access_token\":\"long-lived\",\"token_type\":\"bearer\",\"expires_in\":5183944}"
+    },
+    "onboarding_exchange_422": {
+        "status": 422,
+        "body": "{\"message\":\"The short lived token field is required.\",\"errors\":{\"short_lived_token\":[\"The short lived token field is required.\"]}}"
+    },
+    "onboarding_debug_200": {
+        "status": 200,
+        "body": "{\"waba_id\":\"WABA1\",\"scopes\":null,\"raw\":{\"data\":{\"granular_scopes\":[{\"scope\":\"whatsapp_business_management\",\"target_ids\":[\"WABA1\"]}]}}}"
+    },
+    "profile_show_200": {
+        "status": 200,
+        "body": "{\"data\":[{\"about\":\"Hi\",\"vertical\":\"RETAIL\"}]}"
+    },
+    "profile_update_200": {
+        "status": 200,
+        "body": "{\"success\":true}"
+    },
+    "profile_update_422": {
+        "status": 422,
+        "body": "{\"message\":\"The email field must be a valid email address.\",\"errors\":{\"email\":[\"The email field must be a valid email address.\"]}}"
+    },
+    "analytics_200": {
+        "status": 200,
+        "body": "{\"success\":true,\"id\":\"PN1\",\"quality_rating\":\"GREEN\"}"
+    },
+    "analytics_422": {
+        "status": 422,
+        "body": "{\"message\":\"The selected granularity is invalid.\",\"errors\":{\"granularity\":[\"The selected granularity is invalid.\"]}}"
+    },
+    "phone_health_200": {
+        "status": 200,
+        "body": "{\"success\":true,\"id\":\"PN1\",\"quality_rating\":\"GREEN\"}"
+    },
+    "token_store_201": {
+        "status": 201,
+        "body": "{\"id\":1,\"phone\":\"628333\",\"type\":\"otp\",\"expires_at\":\"2026-12-01T10:10:00.000000Z\"}"
+    },
+    "token_store_422": {
+        "status": 422,
+        "body": "{\"message\":\"The phone field is required.\",\"errors\":{\"phone\":[\"The phone field is required.\"]}}"
+    },
+    "token_consume_200": {
+        "status": 200,
+        "body": "{\"id\":2,\"phone\":\"628444\",\"type\":\"otp\",\"metadata\":null,\"verified_at\":\"2026-12-01T10:00:00.000000Z\"}"
+    },
+    "token_consume_404": {
+        "status": 404,
+        "body": "{\"message\":\"Token not found or expired\"}"
+    },
+    "token_consume_422": {
+        "status": 422,
+        "body": "{\"message\":\"The phone field is required. (and 1 more error)\",\"errors\":{\"phone\":[\"The phone field is required.\"],\"text\":[\"The text field is required.\"]}}"
+    }
+}

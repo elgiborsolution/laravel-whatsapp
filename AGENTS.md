@@ -6,9 +6,11 @@ Laravel package for the Meta WhatsApp Business Cloud API: send messages, templat
 
 ```bash
 composer require elgibor-solution/laravel-whatsapp-meta
-php artisan vendor:publish --tag=whatsapp-config       # optional, config/whatsapp.php
+php artisan whatsapp:install    # publishes config/whatsapp.php (idempotent, --force overwrites), prints next steps
 php artisan migrate
 ```
+
+- Requires PHP ^8.3, Laravel 12/13 and `elgibor-solution/laravel-support` ^1.1 (routes, tenancy, envelope, LegacyConfig).
 
 - Migrations are **auto-loaded** (`loadMigrationsFrom`); `--tag=whatsapp-migrations` only copies them if you want to own them.
 - Required env: `WHATSAPP_APP_SECRET` (webhook POSTs get 401 while empty), `WHATSAPP_WEBHOOK_VERIFY_TOKEN`
@@ -30,18 +32,21 @@ php artisan migrate
     (options: `expires_in` minutes (10), `length`, `format` alphanumeric|numeric|uuid, `tenant_id`; plain code only on `$token->plainToken`)
   - `consumeToken(string $phone, string $text, ?string $tenantId = null): ?WhatsappToken`
 - Models (`ESolution\WhatsApp\Models\`): `WhatsappAccount` (`resolve(?int $id)` unchecked, `resolveFor(?Authenticatable $user, ?int $id)`
-  tenant-checked, scope `accessibleBy($user)`, `ownsPhoneNumber()`, `tenantOf($user)`), `WhatsappTemplate` and `WhatsappBroadcast`
+  tenant-checked, scope `accessibleBy($user)`, `ownsPhoneNumber()`), `WhatsappTemplate` and `WhatsappBroadcast`
   (scope `accessibleBy($user)` via their account), `WhatsappBroadcastRecipient`, `WhatsappMessage`, `WhatsappToken`.
 - Tech Provider services (`ESolution\WhatsApp\Services\TechProvider\`, singletons): `AssetService`, `FlowsService`, `MediaService`,
   `OnboardingService`, `ProfileService`, `AnalyticsService`.
 - Jobs: `SendMessageJob` (tries 3, backoff 30 s; first claims the message `queued`/`retrying` → `sending` and skips it otherwise, so duplicate jobs never double-send; failed attempt → `retrying`, last → `failed` with `error_*`),
   `SendBroadcastChunkJob` (1 + `broadcast.max_retries` tries, `broadcast.retry_delay_seconds` backoff; claims each recipient atomically `pending` → `queued`, reverts to `pending` if queueing fails), `ForwardWebhookJob` (tries 3, 30 s timeout).
+- Command: `whatsapp:install {--force}` publishes `whatsapp-config`, prints the permissions and next steps.
 - Command: `whatsapp:broadcast-run {--id=}` enqueues due `scheduled`/`running` broadcasts in chunks, then re-dispatches
   `SendMessageJob` for broadcast messages still `queued` after `broadcast.stuck_after_minutes` (job lost to a worker crash;
   claimed by a conditional `updated_at` update, so concurrent runs dispatch once).
 - Phone numbers are normalized: non-digits stripped, leading `0` → `62`.
 
-Routes (prefix `routes_prefix`, default `whatsapp`; management routes use `routes_middleware` + `can:<ability>`).
+Routes (`config('whatsapp.routes')`: prefix default `whatsapp`; management routes = `PackageRoutes::api()` with
+`routes.middleware` + `can:<ability>`; webhook = `PackageRoutes::webhooks()` with `routes.webhook_middleware` +
+`VerifyWebhookSignature` on POST; `routes.enabled = false` registers nothing).
 Full request/response schemas: `docs/openapi.json` (OpenAPI 3.1).
 
 | Method | Path | Ability | Purpose |
@@ -74,27 +79,39 @@ Full request/response schemas: `docs/openapi.json` (OpenAPI 3.1).
 
 `{account}` binds only accounts the user may use (404 otherwise). `WhatsApp.Accounts.Manage` is checked by
 `WhatsappAccount::accessibleBy()` (no route of its own): it allows accounts with `tenant_id = null`.
+The user's tenant is `app(TenantResolver::class)->forUser($user)` (laravel-support, `elgibor.tenancy.user_attribute`);
+`X-Tenant` is never read. `per_page` (templates, broadcasts) is clamped to 1..100.
+
+Responses: `config('elgibor.responses.envelope')` (`ELGIBOR_RESPONSE_ENVELOPE`, default false). Off = byte-identical to
+2.4 (golden fixtures `tests/Fixtures/legacy/responses.json`). On = `ApiResponse::success|created|paginated|error`
+(old body → `data`, paginator → `data` + `meta`, errors rendered by laravel-support on the `api()` routes). The
+webhook keeps Meta's format in both modes.
 
 ## Config (`config/whatsapp.php`)
 
 | Key | Meaning |
 |---|---|
-| `routes_middleware` | Management route middleware, default `['api', 'auth:api']`. |
-| `routes_prefix` | Route prefix (default `whatsapp`). |
-| `webhook_middleware` | Webhook middleware, default `['api']` (signature check always added to POST). |
+| `routes.enabled` | `false` registers no routes. |
+| `routes.prefix` | Route prefix (default `whatsapp`; required while enabled). |
+| `routes.middleware` | Management route middleware, default `['api', 'auth:api']`. |
+| `routes.webhook_middleware` | Webhook middleware, default `['api']` (signature check always added to POST). |
 | `webhook_verify_token` | Expected `hub_verify_token` for the GET handshake. |
 | `app_secret` | Meta App Secret: webhook HMAC key and onboarding `client_secret`. |
 | `client_id` | Meta App id for onboarding. |
 | `permissions` | Route key → ability map (25 entries, below). |
-| `tenant_attribute` | User attribute (dot notation) matched to `whatsapp_accounts.tenant_id` (default `tenant_id`). |
 | `tokens.max_attempts`, `tokens.lockout_minutes` | Failed code attempts per phone before lockout (5) and window (15 min). |
 | `single_account.*` | `.env`-defined account (`enabled`, `name`, `phone_number_id`, `access_token`, `waba_id`). |
 | `broadcast.chunk_size`, `broadcast.rate_per_min` | Defaults for new broadcasts (100, 60). |
 | `broadcast.max_retries`, `broadcast.retry_delay_seconds` | `SendBroadcastChunkJob` retries after the first attempt (3) and seconds between attempts (30). |
 | `broadcast.stuck_after_minutes` | `broadcast-run` re-dispatches broadcast messages still `queued` this long (30, `WHATSAPP_BROADCAST_STUCK_AFTER_MINUTES`; 0 = off). |
 | `queue_connection` | Queue connection for all package jobs (`WHATSAPP_QUEUE_CONNECTION`, null = app default). |
-| `queue` | Queue name for all package jobs (`WHATSAPP_QUEUE`). Deprecated fallback: if `queue_connection` is null and this names a connection in `queue.connections`, the provider's `boot()` moves it to `queue_connection`. |
+| `queue` | Queue name for all package jobs (`WHATSAPP_QUEUE`); only a queue name. While `queue_connection` is null, a value equal to a `queue.connections` key throws `LegacyConfigException` at boot (`LegacyConfig::raise`, same policy as removed keys). |
 | `base_url` | Graph API base URL (default `https://graph.facebook.com/v23.0`). |
+| `removed_env` | `LegacyConfig::env(['WHATSAPP_TENANT_ATTRIBUTE'])` unless it equals the old default `tenant_id` (names of removed env vars still set). |
+
+Removed in 3.0, checked by `LegacyConfig::assertAbsent()` first in `boot()` (customized → `LegacyConfigException`,
+maintenance commands only warn): `routes_prefix`, `routes_middleware`, `webhook_middleware`, `tenant_attribute`, env
+`WHATSAPP_TENANT_ATTRIBUTE`. See UPGRADE.md.
 
 ## Permissions
 
@@ -108,13 +125,14 @@ Names come from `config('whatsapp.permissions')`; README has the `authentication
 
 ## Events
 
-String events (register listeners by name):
-- `whatsapp.token.verified` and `whatsapp.token.verified.{type}`: payload `WhatsappToken $token` (`phone`, `type`,
-  `metadata`, `tenant_id`). Fired once when `consumeToken()` matches (from `POST /tokens/consume` or an inbound
-  webhook text message); the token is marked verified atomically first.
-- `whatsapp.call_permission.updated`: payload array `from`, `status` (approved|declined), `expires_at` (Carbon|null),
-  `response_source`, `raw`, `phone_number_id`, `context_message_id`, `template_name`. Fired for inbound
-  `interactive.type = call_permission_reply` messages.
+Class events only (`ESolution\WhatsApp\Events\`, `Dispatchable`, dispatched synchronously; listen per class):
+- `TokenVerified(public readonly WhatsappToken $token)`: fired once when `consumeToken()` matches (from
+  `POST /tokens/consume` or an inbound webhook text message); the token is marked verified atomically first.
+  Filter by `$event->token->type`; tenant in `$event->token->tenant_id`.
+- `CallPermissionUpdated(string $from, string $status (approved|declined), ?CarbonInterface $expiresAt, ?string $responseSource,
+  ?string $phoneNumberId, ?string $contextMessageId, ?string $templateName, array $raw, ?string $tenantId)`: fired for
+  inbound `interactive.type = call_permission_reply` messages; `$tenantId` = receiving account's tenant.
+No string events (`grep -rn "event('" src` is empty).
 
 Webhook `POST /webhook`: `X-Hub-Signature-256` (HMAC-SHA256 of the raw body with `app_secret`, `hash_equals`) is verified
 before anything else; 401 otherwise. Statuses update `whatsapp_messages` and `whatsapp_broadcast_recipients` without
@@ -135,10 +153,10 @@ stored once per Meta message id (check-then-insert, not a unique index). If the 
   429 → 130429, else 131026). Assertions: `assertMessageSent(string $to, ?callable $fn(array $body, Request))`,
   `assertMessageNotSent`, `assertSentCount(int)` (accepted sends), `assertNothingSent()` (no Graph request at all),
   `assertMarkedRead(string $wamid)`, `assertTemplateCreated(?callable)`, `sent(): array`.
-- `WhatsAppWebhook` builds `POST <prefix>/webhook` signed with `X-Hub-Signature-256` from `app_secret`:
+- `WhatsAppWebhook` builds `POST <routes.prefix>/webhook` signed with `X-Hub-Signature-256` from `app_secret`:
   `sent|delivered|read(WhatsappMessage|string $wamid, array $extra = [])`, `failed($msg, int $code = 131026, string $title, ?string $details)`,
   `status($msg, string $status, array $extra)`, `inboundText(string $from, string $text, WhatsappAccount|string|null $to = null)`,
-  `inbound(string $from, array $message, $to = null)`; options `withSecret()`, `unsigned()`; output `payload()`,
+  `inbound(string $from, array $message, $to = null)`, `callPermissionReply(string $from, bool $accept = true, $to = null, ?int $expiresAt = null, string $source = 'user_action')`; options `withSecret()`, `unsigned()`; output `payload()`,
   `toRequest(): array{method, uri, body, headers}`, `send(TestCase): TestResponse` (posts the exact signed raw body).
 - Factories: `WhatsappAccount::factory()` (states `default()`, `forTenant($id)`), `WhatsappMessage::factory()` (state `sent()` with a wamid).
 
@@ -167,14 +185,19 @@ Queue must run jobs (`sync`) for the send to happen in the test; with `Queue::fa
 - `access_token` is hidden from serialization; never log tokens or secrets.
 - Permissions are 3-segment `Module.Resource.Action`.
 - Released migrations are immutable: add a new migration for schema changes.
+- Both envelope modes: off = byte-identical legacy (golden test); every JSON response of an `api()` route has its
+  `ApiResponse::enabled() ? ApiResponse::x() : legacy` branch inline in the controller.
+- Tenancy: never read `X-Tenant`/body tenant for authorization; use `TenantResolver` (`forUser`); background work uses `runAs()`.
 
 ## Working on this repo
 
 - `composer install`, then `composer test` (PHPUnit + Orchestra Testbench),
-  `composer validate --strict`, `composer audit`.
+  `composer validate --strict`, `composer audit`, `composer analyse` (PHPStan level 5 + `phpstan-baseline.neon`),
+  `vendor/bin/esol-lint readme README.md`.
+- Golden fixtures: re-record only on purpose (`RECORD_LEGACY=1`, refused when `CI` is set).
 - `composer openapi` regenerates `docs/openapi.json` (dedoc/scramble via Testbench, `tools/openapi.php`); `composer openapi:check` fails if it is stale (CI, PHP 8.4/Laravel 13 cell). Rerun after changing routes, controllers, validation rules or models.
 - Tests: `tests/Feature` (webhooks, security, account access, tech provider API), `tests/Unit`, `tests/Integration`;
   base `tests/TestCase.php` (acts as an all-abilities user by default).
-- CI (`.github/workflows/ci.yml`): PHP 8.3 / Laravel 12 and PHP 8.4 / Laravel 13; validate, audit, test, openapi:check (8.4/13 only).
+- CI (`.github/workflows/ci.yml`): PHP 8.3/8.4 × Laravel 12/13; validate, audit, test; openapi:check, analyse and README lint in the 8.4/13 cell.
 - Versioning: SemVer, tags without prefix (`2.1.0`). CHANGELOG.md entry for every change; breaking → next major +
-  README "Upgrading" note.
+  UPGRADE.md section.

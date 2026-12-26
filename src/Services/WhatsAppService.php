@@ -3,6 +3,7 @@
 namespace ESolution\WhatsApp\Services;
 
 use ESolution\WhatsApp\Models\{WhatsappAccount, WhatsappMessage, WhatsappToken};
+use ESolution\WhatsApp\Events\TokenVerified;
 use ESolution\WhatsApp\Traits\NormalizesPhoneNumbers;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
@@ -238,8 +239,7 @@ class WhatsAppService
                         }
                         Cache::forget($failKey);
 
-                        event('whatsapp.token.verified', [$token]);
-                        event("whatsapp.token.verified.{$token->type}", [$token]);
+                        TokenVerified::dispatch($token);
 
                         return $token;
                     }

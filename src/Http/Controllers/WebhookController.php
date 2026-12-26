@@ -16,6 +16,7 @@ use ESolution\WhatsApp\Traits\NormalizesPhoneNumbers;
 use ESolution\WhatsApp\Services\WhatsAppService;
 use ESolution\WhatsApp\Models\WhatsappAccount;
 use ESolution\WhatsApp\Jobs\ForwardWebhookJob;
+use ESolution\WhatsApp\Events\CallPermissionUpdated;
 
 class WebhookController extends Controller
 {
@@ -182,19 +183,17 @@ class WebhookController extends Controller
                 $contextMessageId = data_get($msg, 'context.id'); // wacid of the referenced outbound msg
                 $templateName = data_get($msg, 'context.metadata.template.name'); // only if you store this on send
 
-                // Dispatch a simple string event for your app to handle DB updates
-                $payload = [
-                    'from' => $from,
-                    'status' => $decision['status'],
-                    'expires_at' => $decision['expires_at'],
-                    'response_source' => $decision['response_source'],
-                    'raw' => $msg,
-                    'phone_number_id' => $metadataPhoneId,
-                    'context_message_id' => $contextMessageId,
-                    'template_name' => $templateName,
-                ];
-
-                event('whatsapp.call_permission.updated', [$payload]);
+                CallPermissionUpdated::dispatch(
+                    (string) $from,
+                    $decision['status'],
+                    $decision['expires_at'],
+                    is_string($decision['response_source']) ? $decision['response_source'] : null,
+                    is_scalar($metadataPhoneId) ? (string) $metadataPhoneId : null,
+                    is_string($contextMessageId) ? $contextMessageId : null,
+                    is_string($templateName) ? $templateName : null,
+                    $msg,
+                    $receiver?->tenant_id === null ? null : (string) $receiver->tenant_id,
+                );
 
                 Log::info('[WA] Call permission decision', [
                     'from'            => $from,

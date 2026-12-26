@@ -5,6 +5,7 @@ namespace ESolution\WhatsApp\Tests\Integration;
 use ESolution\WhatsApp\Tests\TestCase;
 use ESolution\WhatsApp\Facades\WhatsApp;
 use ESolution\WhatsApp\Models\WhatsappToken;
+use ESolution\WhatsApp\Events\TokenVerified;
 use Illuminate\Support\Facades\Event;
 
 class TokenServiceTest extends TestCase
@@ -26,8 +27,8 @@ class TokenServiceTest extends TestCase
         $this->assertNotNull($consumed->verified_at);
 
         // Assert Events
-        Event::assertDispatched('whatsapp.token.verified');
-        Event::assertDispatched('whatsapp.token.verified.voucher');
+        Event::assertDispatched(TokenVerified::class, fn (TokenVerified $e) => $e->token->is($consumed) && $e->token->type === 'voucher');
+        Event::assertNotDispatched('whatsapp.token.verified');
     }
 
     public function test_it_does_not_consume_expired_token()

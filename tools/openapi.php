@@ -34,7 +34,8 @@ require $root.'/vendor/autoload.php';
 // ---- KNOBS (package-specific) ---------------------------------------------------------------
 $knobs = [
     // Service providers to boot (null = composer.json extra.laravel.providers).
-    'providers' => null,
+    // laravel-support first: PackageRoutes/TenantResolver + its Scramble extension (envelope schemas).
+    'providers' => [ElgiborSolution\Support\SupportServiceProvider::class, ESolution\WhatsApp\WhatsAppServiceProvider::class],
     // Config set before the provider boots: turn on every conditionally registered route and use
     // the production default middleware, so the spec describes the full, secure surface.
     'config' => [],

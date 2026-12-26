@@ -222,7 +222,7 @@
     "info": {
         "description": "Laravel package for Meta WhatsApp Business Cloud API: templates CRUD, sending messages, multi-account, broadcasts, webhooks.",
         "title": "elgibor-solution/laravel-whatsapp-meta",
-        "version": "2.x"
+        "version": "3.x"
     },
     "openapi": "3.1.2",
     "paths": {
@@ -282,8 +282,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "items": {},
-                                    "type": "array"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {},
+                                                    "type": "array"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "type": "array"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -329,8 +358,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "items": {},
-                                    "type": "array"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {},
+                                                    "type": "array"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "type": "array"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -397,8 +455,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "items": {},
-                                    "type": "array"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {},
+                                                    "type": "array"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "type": "array"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -472,15 +559,52 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "success": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "success"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "success": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "success"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "success"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -534,15 +658,52 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "success": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "success"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "success": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "success"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "success"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -609,8 +770,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "items": {},
-                                    "type": "array"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {},
+                                                    "type": "array"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "type": "array"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -664,15 +854,52 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "success": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "success"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "success": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "success"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "success"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -721,8 +948,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "items": {},
-                                    "type": "array"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {},
+                                                    "type": "array"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "type": "array"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -765,8 +1021,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "items": {},
-                                    "type": "array"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {},
+                                                    "type": "array"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "type": "array"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -817,8 +1102,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "items": {},
-                                    "type": "array"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {},
+                                                    "type": "array"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "type": "array"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -869,8 +1183,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "items": {},
-                                    "type": "array"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {},
+                                                    "type": "array"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "type": "array"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -941,15 +1284,52 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "success": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "success"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "success": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "success"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "success"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -1021,15 +1401,52 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "success": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "success"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "success": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "success"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "success"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -1083,8 +1500,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "items": {},
-                                    "type": "array"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {},
+                                                    "type": "array"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "type": "array"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -1191,15 +1637,52 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "success": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "success"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "success": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "success"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "success"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -1237,14 +1720,6 @@
                         "schema": {
                             "type": "string"
                         }
-                    },
-                    {
-                        "in": "query",
-                        "name": "per_page",
-                        "schema": {
-                            "default": 25,
-                            "type": "string"
-                        }
                     }
                 ],
                 "responses": {
@@ -1252,120 +1727,176 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "current_page": {
-                                            "minimum": 1,
-                                            "type": "integer"
-                                        },
-                                        "data": {
-                                            "items": {
-                                                "$ref": "#/components/schemas/WhatsappBroadcast"
-                                            },
-                                            "type": "array"
-                                        },
-                                        "first_page_url": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "from": {
-                                            "minimum": 1,
-                                            "type": [
-                                                "integer",
-                                                "null"
-                                            ]
-                                        },
-                                        "last_page": {
-                                            "minimum": 1,
-                                            "type": "integer"
-                                        },
-                                        "last_page_url": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "links": {
-                                            "description": "Generated paginator links.",
-                                            "items": {
-                                                "properties": {
-                                                    "active": {
-                                                        "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/WhatsappBroadcast"
                                                     },
-                                                    "label": {
-                                                        "type": "string"
-                                                    },
-                                                    "url": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    }
+                                                    "type": "array"
                                                 },
-                                                "required": [
-                                                    "url",
-                                                    "label",
-                                                    "active"
-                                                ],
-                                                "type": "object"
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "meta": {
+                                                    "properties": {
+                                                        "current_page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "last_page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "per_page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "total": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "current_page",
+                                                        "per_page",
+                                                        "total",
+                                                        "last_page"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
                                             },
-                                            "type": "array"
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors",
+                                                "meta"
+                                            ],
+                                            "type": "object"
                                         },
-                                        "next_page_url": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "path": {
-                                            "description": "Base path for paginator generated URLs.",
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "per_page": {
-                                            "description": "Number of items shown per page.",
-                                            "minimum": 0,
-                                            "type": "integer"
-                                        },
-                                        "prev_page_url": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "to": {
-                                            "description": "Number of the last item in the slice.",
-                                            "minimum": 1,
-                                            "type": [
-                                                "integer",
-                                                "null"
-                                            ]
-                                        },
-                                        "total": {
-                                            "description": "Total number of items being paginated.",
-                                            "minimum": 0,
-                                            "type": "integer"
+                                        {
+                                            "properties": {
+                                                "current_page": {
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                },
+                                                "data": {
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/WhatsappBroadcast"
+                                                    },
+                                                    "type": "array"
+                                                },
+                                                "first_page_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "from": {
+                                                    "minimum": 1,
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last_page": {
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                },
+                                                "last_page_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "links": {
+                                                    "description": "Generated paginator links.",
+                                                    "items": {
+                                                        "properties": {
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "url",
+                                                            "label",
+                                                            "active"
+                                                        ],
+                                                        "type": "object"
+                                                    },
+                                                    "type": "array"
+                                                },
+                                                "next_page_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "path": {
+                                                    "description": "Base path for paginator generated URLs.",
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "per_page": {
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                },
+                                                "prev_page_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "to": {
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1,
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "total": {
+                                                    "description": "Total number of items being paginated.",
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "data",
+                                                "first_page_url",
+                                                "from",
+                                                "last_page_url",
+                                                "last_page",
+                                                "links",
+                                                "next_page_url",
+                                                "path",
+                                                "per_page",
+                                                "prev_page_url",
+                                                "to",
+                                                "total"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "current_page",
-                                        "data",
-                                        "first_page_url",
-                                        "from",
-                                        "last_page_url",
-                                        "last_page",
-                                        "links",
-                                        "next_page_url",
-                                        "path",
-                                        "per_page",
-                                        "prev_page_url",
-                                        "to",
-                                        "total"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -1448,19 +1979,60 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "created": {
-                                            "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "created": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "id": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "created"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
                                         },
-                                        "id": {
-                                            "type": "integer"
+                                        {
+                                            "properties": {
+                                                "created": {
+                                                    "type": "boolean"
+                                                },
+                                                "id": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "created"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "id",
-                                        "created"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -1502,15 +2074,52 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "paused": {
-                                            "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "paused": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "paused"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "paused": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "paused"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "paused"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -1549,15 +2158,52 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "resumed": {
-                                            "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "resumed": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "resumed"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "resumed": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "resumed"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "resumed"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -1615,15 +2261,52 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "scheduled": {
-                                            "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "scheduled": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "scheduled"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "scheduled": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "scheduled"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "scheduled"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -1691,19 +2374,60 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "message_id": {
-                                            "type": "integer"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "message_id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "queued": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "queued",
+                                                        "message_id"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
                                         },
-                                        "queued": {
-                                            "type": "boolean"
+                                        {
+                                            "properties": {
+                                                "message_id": {
+                                                    "type": "integer"
+                                                },
+                                                "queued": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "queued",
+                                                "message_id"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "queued",
-                                        "message_id"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -1753,17 +2477,57 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "raw": {},
-                                        "scopes": {},
-                                        "waba_id": {}
-                                    },
-                                    "required": [
-                                        "waba_id",
-                                        "scopes",
-                                        "raw"
-                                    ],
-                                    "type": "object"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "description": "Usually the WABA ID",
+                                                    "properties": {
+                                                        "raw": {},
+                                                        "scopes": {},
+                                                        "waba_id": {}
+                                                    },
+                                                    "required": [
+                                                        "waba_id",
+                                                        "scopes",
+                                                        "raw"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "raw": {},
+                                                "scopes": {},
+                                                "waba_id": {}
+                                            },
+                                            "required": [
+                                                "waba_id",
+                                                "scopes",
+                                                "raw"
+                                            ],
+                                            "type": "object"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -1813,8 +2577,37 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "items": {},
-                                    "type": "array"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {},
+                                                    "type": "array"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "type": "array"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -1849,14 +2642,6 @@
                         "schema": {
                             "type": "integer"
                         }
-                    },
-                    {
-                        "in": "query",
-                        "name": "per_page",
-                        "schema": {
-                            "default": 25,
-                            "type": "string"
-                        }
                     }
                 ],
                 "responses": {
@@ -1864,120 +2649,176 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "current_page": {
-                                            "minimum": 1,
-                                            "type": "integer"
-                                        },
-                                        "data": {
-                                            "items": {
-                                                "$ref": "#/components/schemas/WhatsappTemplate"
-                                            },
-                                            "type": "array"
-                                        },
-                                        "first_page_url": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "from": {
-                                            "minimum": 1,
-                                            "type": [
-                                                "integer",
-                                                "null"
-                                            ]
-                                        },
-                                        "last_page": {
-                                            "minimum": 1,
-                                            "type": "integer"
-                                        },
-                                        "last_page_url": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "links": {
-                                            "description": "Generated paginator links.",
-                                            "items": {
-                                                "properties": {
-                                                    "active": {
-                                                        "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/WhatsappTemplate"
                                                     },
-                                                    "label": {
-                                                        "type": "string"
-                                                    },
-                                                    "url": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    }
+                                                    "type": "array"
                                                 },
-                                                "required": [
-                                                    "url",
-                                                    "label",
-                                                    "active"
-                                                ],
-                                                "type": "object"
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "meta": {
+                                                    "properties": {
+                                                        "current_page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "last_page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "per_page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "total": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "current_page",
+                                                        "per_page",
+                                                        "total",
+                                                        "last_page"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
                                             },
-                                            "type": "array"
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors",
+                                                "meta"
+                                            ],
+                                            "type": "object"
                                         },
-                                        "next_page_url": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "path": {
-                                            "description": "Base path for paginator generated URLs.",
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "per_page": {
-                                            "description": "Number of items shown per page.",
-                                            "minimum": 0,
-                                            "type": "integer"
-                                        },
-                                        "prev_page_url": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "to": {
-                                            "description": "Number of the last item in the slice.",
-                                            "minimum": 1,
-                                            "type": [
-                                                "integer",
-                                                "null"
-                                            ]
-                                        },
-                                        "total": {
-                                            "description": "Total number of items being paginated.",
-                                            "minimum": 0,
-                                            "type": "integer"
+                                        {
+                                            "properties": {
+                                                "current_page": {
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                },
+                                                "data": {
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/WhatsappTemplate"
+                                                    },
+                                                    "type": "array"
+                                                },
+                                                "first_page_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "from": {
+                                                    "minimum": 1,
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last_page": {
+                                                    "minimum": 1,
+                                                    "type": "integer"
+                                                },
+                                                "last_page_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "links": {
+                                                    "description": "Generated paginator links.",
+                                                    "items": {
+                                                        "properties": {
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "url",
+                                                            "label",
+                                                            "active"
+                                                        ],
+                                                        "type": "object"
+                                                    },
+                                                    "type": "array"
+                                                },
+                                                "next_page_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "path": {
+                                                    "description": "Base path for paginator generated URLs.",
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "per_page": {
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                },
+                                                "prev_page_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "to": {
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1,
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "total": {
+                                                    "description": "Total number of items being paginated.",
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "data",
+                                                "first_page_url",
+                                                "from",
+                                                "last_page_url",
+                                                "last_page",
+                                                "links",
+                                                "next_page_url",
+                                                "path",
+                                                "per_page",
+                                                "prev_page_url",
+                                                "to",
+                                                "total"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "current_page",
-                                        "data",
-                                        "first_page_url",
-                                        "from",
-                                        "last_page_url",
-                                        "last_page",
-                                        "links",
-                                        "next_page_url",
-                                        "path",
-                                        "per_page",
-                                        "prev_page_url",
-                                        "to",
-                                        "total"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -2049,7 +2890,36 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/WhatsappTemplate"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/WhatsappTemplate"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "Created",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 201,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/WhatsappTemplate"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -2091,15 +2961,52 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "deleted": {
-                                            "type": "boolean"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "deleted": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "deleted"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "deleted": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "deleted"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "deleted"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -2136,7 +3043,36 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/WhatsappTemplate"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/WhatsappTemplate"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/WhatsappTemplate"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -2200,7 +3136,36 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/WhatsappTemplate"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "$ref": "#/components/schemas/WhatsappTemplate"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/WhatsappTemplate"
+                                        }
+                                    ]
                                 }
                             }
                         },
@@ -2239,16 +3204,45 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "message": {
-                                            "const": "Sync placeholder - filter from $svc->listTemplates()",
-                                            "type": "string"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "Sync placeholder - filter from $svc->listTemplates()",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "message": {
+                                                    "const": "Sync placeholder - filter from $svc->listTemplates()",
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -2346,31 +3340,84 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "expires_at": {
-                                            "format": "date-time",
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "expires_at": {
+                                                            "format": "date-time",
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "phone": {
+                                                            "type": "string"
+                                                        },
+                                                        "type": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "phone",
+                                                        "type",
+                                                        "expires_at"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "Created",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 201,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
                                         },
-                                        "id": {
-                                            "type": "integer"
-                                        },
-                                        "phone": {
-                                            "type": "string"
-                                        },
-                                        "type": {
-                                            "type": "string"
+                                        {
+                                            "properties": {
+                                                "expires_at": {
+                                                    "format": "date-time",
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "phone": {
+                                                    "type": "string"
+                                                },
+                                                "type": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "phone",
+                                                "type",
+                                                "expires_at"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "id",
-                                        "phone",
-                                        "type",
-                                        "expires_at"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -2425,39 +3472,100 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "id": {
-                                            "type": "integer"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "metadata": {
+                                                            "items": {},
+                                                            "type": [
+                                                                "array",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "phone": {
+                                                            "type": "string"
+                                                        },
+                                                        "type": {
+                                                            "type": "string"
+                                                        },
+                                                        "verified_at": {
+                                                            "format": "date-time",
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "phone",
+                                                        "type",
+                                                        "metadata",
+                                                        "verified_at"
+                                                    ],
+                                                    "type": "object"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "OK",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 200,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
                                         },
-                                        "metadata": {
-                                            "items": {},
-                                            "type": [
-                                                "array",
-                                                "null"
-                                            ]
-                                        },
-                                        "phone": {
-                                            "type": "string"
-                                        },
-                                        "type": {
-                                            "type": "string"
-                                        },
-                                        "verified_at": {
-                                            "format": "date-time",
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
+                                        {
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "metadata": {
+                                                    "items": {},
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "phone": {
+                                                    "type": "string"
+                                                },
+                                                "type": {
+                                                    "type": "string"
+                                                },
+                                                "verified_at": {
+                                                    "format": "date-time",
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "phone",
+                                                "type",
+                                                "metadata",
+                                                "verified_at"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "id",
-                                        "phone",
-                                        "type",
-                                        "metadata",
-                                        "verified_at"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },
@@ -2473,16 +3581,45 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "message": {
-                                            "const": "Token not found or expired",
-                                            "type": "string"
+                                    "anyOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "errors": {
+                                                    "type": "null"
+                                                },
+                                                "message": {
+                                                    "const": "Token not found or expired",
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "const": 404,
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "errors"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "message": {
+                                                    "const": "Token not found or expired",
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ],
+                                            "type": "object"
                                         }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ],
-                                    "type": "object"
+                                    ]
                                 }
                             }
                         },

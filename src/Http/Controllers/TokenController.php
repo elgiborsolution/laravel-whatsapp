@@ -2,9 +2,10 @@
 
 namespace ESolution\WhatsApp\Http\Controllers;
 
-use ESolution\WhatsApp\Models\WhatsappAccount;
+use ElgiborSolution\Support\Tenancy\TenantResolver;
 use ESolution\WhatsApp\Services\WhatsAppService;
 use Illuminate\Http\Request;
+use ElgiborSolution\Support\Http\ApiResponse;
 use Illuminate\Routing\Controller;
 
 class TokenController extends Controller
@@ -30,11 +31,13 @@ class TokenController extends Controller
             $request->phone,
             $request->input('type', 'otp'),
             $request->input('metadata', []),
-            ['tenant_id' => WhatsappAccount::tenantOf($request->user())] + $request->input('options', [])
+            ['tenant_id' => app(TenantResolver::class)->forUser($request->user())] + $request->input('options', [])
         );
 
         // Never return the code: whoever holds it could verify on the user's behalf.
-        return response()->json($token->only(['id', 'phone', 'type', 'expires_at']), 201);
+        $data = $token->only(['id', 'phone', 'type', 'expires_at']);
+
+        return ApiResponse::enabled() ? ApiResponse::created($data) : response()->json($data, 201);
     }
 
     /**
@@ -47,12 +50,16 @@ class TokenController extends Controller
             'text' => 'required|string|max:1024',
         ]);
 
-        $token = $this->service->consumeToken($request->phone, $request->text, WhatsappAccount::tenantOf($request->user()));
+        $token = $this->service->consumeToken($request->phone, $request->text, app(TenantResolver::class)->forUser($request->user()));
 
         if (!$token) {
-            return response()->json(['message' => 'Token not found or expired'], 404);
+            return ApiResponse::enabled()
+                ? ApiResponse::error('Token not found or expired', 404)
+                : response()->json(['message' => 'Token not found or expired'], 404);
         }
 
-        return response()->json($token->only(['id', 'phone', 'type', 'metadata', 'verified_at']));
+        $data = $token->only(['id', 'phone', 'type', 'metadata', 'verified_at']);
+
+        return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
     }
 }

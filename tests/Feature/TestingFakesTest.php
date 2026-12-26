@@ -7,6 +7,8 @@ use ESolution\WhatsApp\Models\{WhatsappAccount, WhatsappMessage, WhatsappToken};
 use ESolution\WhatsApp\Services\WhatsAppService;
 use ESolution\WhatsApp\Testing\{WhatsAppFake, WhatsAppWebhook};
 use ESolution\WhatsApp\Tests\TestCase;
+use ESolution\WhatsApp\Events\{CallPermissionUpdated, TokenVerified};
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 
 class TestingFakesTest extends TestCase
@@ -93,10 +95,28 @@ class TestingFakesTest extends TestCase
         $acc = WhatsappAccount::factory()->create();
         $token = app(WhatsAppService::class)->createToken('0812000111', 'otp', [], ['format' => 'numeric']);
 
+        Event::fake([TokenVerified::class]);
         WhatsAppWebhook::inboundText('62812000111', "kode {$token->plainToken}", $acc)->send($this)->assertOk();
+        Event::assertDispatched(TokenVerified::class, fn (TokenVerified $e) => $e->token->id === $token->id && $e->token->type === 'otp');
 
         $this->assertNotNull(WhatsappToken::find($token->id)->verified_at);
         $this->assertDatabaseHas('whatsapp_messages', ['type' => 'inbound:text', 'whatsapp_account_id' => $acc->id, 'to' => '62812000111']);
+    }
+
+    public function test_call_permission_reply_dispatches_the_class_event(): void
+    {
+        Event::fake([CallPermissionUpdated::class]);
+        $acc = WhatsappAccount::factory()->create(['tenant_id' => 't9']);
+
+        WhatsAppWebhook::callPermissionReply('62812000111', true, $acc, 1798000000)->send($this)->assertOk();
+        WhatsAppWebhook::callPermissionReply('62812000222', false, $acc)->send($this)->assertOk();
+
+        Event::assertDispatched(CallPermissionUpdated::class, fn (CallPermissionUpdated $e) => $e->from === '62812000111'
+            && $e->status === 'approved' && $e->expiresAt?->getTimestamp() === 1798000000 && $e->responseSource === 'user_action'
+            && $e->phoneNumberId === (string) $acc->phone_number_id && $e->tenantId === 't9'
+            && $e->raw['interactive']['type'] === 'call_permission_reply');
+        Event::assertDispatched(CallPermissionUpdated::class, fn (CallPermissionUpdated $e) => $e->from === '62812000222' && $e->status === 'declined' && $e->expiresAt === null);
+        Event::assertNotDispatched('whatsapp.call_permission.updated');
     }
 
     public function test_template_operations_and_overrides(): void
@@ -146,6 +166,8 @@ class TestingFakesTest extends TestCase
 
         $req = WhatsAppWebhook::read('wamid.Z')->toRequest();
         $this->assertSame(['POST', '/whatsapp/webhook'], [$req['method'], $req['uri']]);
+        config(['whatsapp.routes.prefix' => '/hooks/wa/']);
+        $this->assertSame('/hooks/wa/webhook', WhatsAppWebhook::read('wamid.Z')->toRequest()['uri']);
         $this->assertSame('sha256=' . hash_hmac('sha256', $req['body'], 's3cret'), $req['headers']['X-Hub-Signature-256']);
         $this->assertSame('read', json_decode($req['body'], true)['entry'][0]['changes'][0]['value']['statuses'][0]['status']);
     }

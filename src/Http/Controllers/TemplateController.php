@@ -4,6 +4,7 @@ namespace ESolution\WhatsApp\Http\Controllers;
 
 use Dedoc\Scramble\Attributes\{BodyParameter, QueryParameter};
 use Illuminate\Http\Request;
+use ElgiborSolution\Support\Http\ApiResponse;
 use Illuminate\Routing\Controller;
 use ESolution\WhatsApp\Models\{WhatsappAccount, WhatsappTemplate};
 use ESolution\WhatsApp\Services\WhatsAppService;
@@ -14,9 +15,12 @@ class TemplateController extends Controller
     #[QueryParameter('whatsapp_account_id', 'Only templates of this account.', type: 'int')]
     public function index(Request $r)
     {
-        return WhatsappTemplate::accessibleBy($r->user())
+        // per_page is capped at 100 (both modes).
+        $page = WhatsappTemplate::accessibleBy($r->user())
             ->when($r->whatsapp_account_id, fn($q,$id)=>$q->where('whatsapp_account_id',$id))
-            ->paginate($r->get('per_page', 25));
+            ->paginate(min(max((int) $r->get('per_page', 25), 1), 100));
+
+        return ApiResponse::enabled() ? ApiResponse::paginated($page) : $page;
     }
 
     /**
@@ -54,11 +58,16 @@ class TemplateController extends Controller
             ]);
         }
 
-        return response()->json($tpl, 201);
+        return ApiResponse::enabled() ? ApiResponse::created($tpl) : response()->json($tpl, 201);
     }
 
     /** Show a message template. */
-    public function show($id, Request $r) { return WhatsappTemplate::accessibleBy($r->user())->findOrFail($id); }
+    public function show($id, Request $r)
+    {
+        $tpl = WhatsappTemplate::accessibleBy($r->user())->findOrFail($id);
+
+        return ApiResponse::enabled() ? ApiResponse::success($tpl) : $tpl;
+    }
 
     /** Update a message template (local record only; only the sent fields change). */
     #[BodyParameter('name', type: 'string')]
@@ -70,14 +79,14 @@ class TemplateController extends Controller
     {
         $tpl = WhatsappTemplate::accessibleBy($r->user())->findOrFail($id);
         $tpl->update($r->only(['name','language','category','components','status']));
-        return $tpl;
+        return ApiResponse::enabled() ? ApiResponse::success($tpl) : $tpl;
     }
 
     /** Delete a message template. */
     public function destroy($id, Request $r) {
         $tpl = WhatsappTemplate::accessibleBy($r->user())->findOrFail($id);
         $tpl->delete();
-        return response()->json(['deleted'=>true]);
+        return ApiResponse::enabled() ? ApiResponse::success(['deleted'=>true]) : response()->json(['deleted'=>true]);
     }
 
     /** Sync a template from Meta (placeholder: returns a message, changes nothing). */
@@ -85,6 +94,6 @@ class TemplateController extends Controller
     {
         $tpl = WhatsappTemplate::accessibleBy($r->user())->findOrFail($id);
         $acc = WhatsappAccount::resolveFor($r->user(), $tpl->whatsapp_account_id);
-        return response()->json(['message'=>'Sync placeholder - filter from $svc->listTemplates()']);
+        return ApiResponse::enabled() ? ApiResponse::success(null, 'Sync placeholder - filter from $svc->listTemplates()') : response()->json(['message'=>'Sync placeholder - filter from $svc->listTemplates()']);
     }
 }

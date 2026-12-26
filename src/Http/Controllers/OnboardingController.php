@@ -4,6 +4,7 @@ namespace ESolution\WhatsApp\Http\Controllers;
 
 use ESolution\WhatsApp\Services\TechProvider\OnboardingService;
 use Illuminate\Http\Request;
+use ElgiborSolution\Support\Http\ApiResponse;
 use Illuminate\Routing\Controller;
 
 class OnboardingController extends Controller
@@ -19,7 +20,9 @@ class OnboardingController extends Controller
             'short_lived_token' => 'required|string',
         ]);
 
-        return response()->json($this->service->getLongLivedToken($request->short_lived_token));
+        $data = $this->service->getLongLivedToken($request->short_lived_token);
+
+        return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
     }
 
     /**
@@ -31,6 +34,8 @@ class OnboardingController extends Controller
             'access_token' => 'required|string',
         ]);
 
-        return response()->json($this->service->getSharedWaba($request->access_token));
+        $data = $this->service->getSharedWaba($request->access_token);
+
+        return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
     }
 }
