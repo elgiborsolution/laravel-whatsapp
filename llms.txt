@@ -1,0 +1,18 @@
+# elgibor-solution/laravel-whatsapp-meta
+
+> Laravel package for the Meta WhatsApp Business Cloud API (Graph v23.0 by default): queued message sending (text, template, media, location, interactive), template CRUD, chunked and rate-limited broadcasts, multiple accounts scoped by tenant, signature-verified webhooks for delivery statuses and inbound messages, hashed single-use inbound tokens (OTP/vouchers), and Meta Tech Provider endpoints (phone numbers, flows, media, onboarding, profiles, analytics).
+
+- Facade `WhatsApp` → `ESolution\WhatsApp\Services\WhatsAppService`.
+- Management routes under `/whatsapp` require `auth:api` and `WhatsApp.<Resource>.<Action>` abilities; `/whatsapp/webhook` is verified with `X-Hub-Signature-256`.
+- Events: `whatsapp.token.verified`, `whatsapp.token.verified.{type}`, `whatsapp.call_permission.updated`.
+
+## Docs
+
+- [README](https://github.com/elgiborsolution/laravel-whatsapp/blob/main/README.md): install, config, account access, routes and permissions, usage, webhooks, upgrading
+- [AGENTS.md](https://github.com/elgiborsolution/laravel-whatsapp/blob/main/AGENTS.md): concise reference for developers and AI agents
+- [CHANGELOG](https://github.com/elgiborsolution/laravel-whatsapp/blob/main/CHANGELOG.md): release history
+- [config/whatsapp.php](https://github.com/elgiborsolution/laravel-whatsapp/blob/main/config/whatsapp.php): all config keys
+
+## Optional
+
+- [Postman collection](https://github.com/elgiborsolution/laravel-whatsapp/blob/main/whatsapp-api.postman_collection.json)

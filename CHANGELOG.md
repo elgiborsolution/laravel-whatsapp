@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.1] - 2026-12-26
+
+### Added
+- `AGENTS.md`, `CLAUDE.md` and `llms.txt`: concise package reference for developers and AI agents.
+
+### Changed
+- README: migrations are auto-loaded; publishing them is optional.
+
 ## [2.1.0] - 2026-12-26
 
 ### Security

@@ -20,13 +20,15 @@ Laravel package for integrating **Meta WhatsApp Business Cloud API**, providing:
 composer require elgibor-solution/laravel-whatsapp-meta:*
 ```
 
-3. Publish config & migrations:
+3. Publish config & run migrations:
 
 ```bash
 php artisan vendor:publish --tag=whatsapp-config
-php artisan vendor:publish --tag=whatsapp-migrations
 php artisan migrate
 ```
+
+Migrations are loaded from the package automatically. Publish them (`--tag=whatsapp-migrations`) only if you
+want copies in your app.
 
 4. Add to **scheduler**:
 
