@@ -137,6 +137,26 @@ class UpgradeTest extends TestCase
         }
     }
 
+    public function test_old_config_only_warns_while_its_own_install_command_runs(): void
+    {
+        // Declared in register() via LegacyConfig::installCommand(): any other install command still throws.
+        Log::spy();
+        foreach ([['whatsapp.routes_prefix' => 'wa'], ['queue.connections.redis' => ['driver' => 'redis'], 'whatsapp.queue' => 'redis']] as $old) {
+            config($old);
+            foreach (['gosend:install', 'laravel-email:install', 'migrate'] as $command) {
+                try {
+                    $this->bootProviderAgain(console: true, command: $command);
+                    $this->fail("expected LegacyConfigException in {$command}");
+                } catch (LegacyConfigException) {
+                }
+            }
+
+            $this->bootProviderAgain(console: true, command: 'whatsapp:install');
+            config(['whatsapp.routes_prefix' => null, 'whatsapp.queue' => null]);
+        }
+        Log::shouldHaveReceived('warning')->twice(); // once per old setting, only in whatsapp:install
+    }
+
     public function test_prefix_and_disabling_come_from_config(): void
     {
         config(['whatsapp.routes.prefix' => '/x/wa/']);

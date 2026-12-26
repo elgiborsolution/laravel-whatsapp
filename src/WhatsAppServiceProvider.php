@@ -14,6 +14,8 @@ class WhatsAppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/whatsapp.php', 'whatsapp');
+        // Old config only warns while whatsapp:install runs (plus laravel-support's maintenance commands).
+        LegacyConfig::installCommand('whatsapp', 'whatsapp:install');
 
         $this->app->singleton(WhatsAppService::class, function ($app) {
             return new WhatsAppService(config('whatsapp'));
@@ -54,8 +56,8 @@ class WhatsAppServiceProvider extends ServiceProvider
         if (config('whatsapp.queue_connection') === null && is_string($queue) && array_key_exists($queue, (array) config('queue.connections'))) {
             LegacyConfig::raise(new LegacyConfigException(
                 "elgibor-solution/laravel-whatsapp-meta: config whatsapp.queue (WHATSAPP_QUEUE) is '{$queue}', the name of a queue connection. "
-                ."It is only a queue name since 3.0: set WHATSAPP_QUEUE_CONNECTION={$queue} and WHATSAPP_QUEUE to a queue name (or unset it). See UPGRADE.md."
-            ));
+                ."It is only a queue name since 3.0: set WHATSAPP_QUEUE_CONNECTION={$queue} and WHATSAPP_QUEUE to a queue name (or unset it). See UPGRADE.md.",
+            ), 'whatsapp');
         }
 
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');

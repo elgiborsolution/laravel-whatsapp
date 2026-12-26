@@ -14,7 +14,7 @@ Laravel package for integrating **Meta WhatsApp Business Cloud API**, providing:
 
 ## Installation
 
-Requires PHP 8.3+, Laravel 12 or 13 and `elgibor-solution/laravel-support` ^1.0 (installed as a dependency).
+Requires PHP 8.3+, Laravel 12 or 13 and `elgibor-solution/laravel-support` ^1.1 (installed as a dependency).
 
 1. Install:
 

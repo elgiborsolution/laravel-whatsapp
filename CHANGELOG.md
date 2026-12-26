@@ -6,7 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Breaking
 See [UPGRADE.md](UPGRADE.md).
-- Requires `elgibor-solution/laravel-support` ^1.0 and PHP ^8.3 (Laravel 12/13 unchanged).
+- Requires `elgibor-solution/laravel-support` ^1.1 and PHP ^8.3 (Laravel 12/13 unchanged).
 - Route config moves into `routes` (`enabled`, `prefix`, `middleware`, `webhook_middleware`); `routes_prefix`,
   `routes_middleware`, `webhook_middleware` removed. Default URLs, middleware and route names unchanged.
 - The user's tenant comes from laravel-support's `TenantResolver::forUser()` (`ELGIBOR_TENANT_USER_ATTRIBUTE`);

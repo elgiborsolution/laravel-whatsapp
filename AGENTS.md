@@ -10,7 +10,7 @@ php artisan whatsapp:install    # publishes config/whatsapp.php (idempotent, --f
 php artisan migrate
 ```
 
-- Requires PHP ^8.3, Laravel 12/13 and `elgibor-solution/laravel-support` ^1.0 (routes, tenancy, envelope, LegacyConfig).
+- Requires PHP ^8.3, Laravel 12/13 and `elgibor-solution/laravel-support` ^1.1 (routes, tenancy, envelope, LegacyConfig).
 
 - Migrations are **auto-loaded** (`loadMigrationsFrom`); `--tag=whatsapp-migrations` only copies them if you want to own them.
 - Required env: `WHATSAPP_APP_SECRET` (webhook POSTs get 401 while empty), `WHATSAPP_WEBHOOK_VERIFY_TOKEN`

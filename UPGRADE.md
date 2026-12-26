@@ -2,7 +2,7 @@
 
 ## From 2.x to 3.0
 
-Requires elgibor-solution/laravel-support ^1.0 (installed with the package), PHP ^8.3, Laravel 12 or 13.
+Requires elgibor-solution/laravel-support ^1.1 (installed with the package), PHP ^8.3, Laravel 12 or 13.
 
 ### Config
 
