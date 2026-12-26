@@ -36,7 +36,7 @@ class BroadcastRunCommand extends Command
             $chunks = array_chunk($pendings, (int)$b->chunk_size);
             foreach ($chunks as $chunk) {
                 dispatch((new SendBroadcastChunkJob($b->id, $chunk))
-                    ->onConnection(config('whatsapp.queue')));
+                    ->onConnection(config('whatsapp.queue_connection'))->onQueue(config('whatsapp.queue')));
                 $count += count($chunk);
             }
             $this->info("Broadcast {$b->id}: dispatched ".count($pendings)." recipients.");

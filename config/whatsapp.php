@@ -69,10 +69,16 @@ return [
     'broadcast' => [
         'chunk_size' => env('WHATSAPP_BROADCAST_CHUNK', 100),
         'rate_per_min' => env('WHATSAPP_BROADCAST_RPM', 60),
+        // SendBroadcastChunkJob: retries after the first attempt, and seconds between attempts.
         'max_retries' => 3,
         'retry_delay_seconds' => 30,
     ],
 
+    // Queue connection for all package jobs (null = the app's default connection).
+    'queue_connection' => env('WHATSAPP_QUEUE_CONNECTION'),
+    // Queue name for all package jobs (null = the connection's default queue).
+    // Deprecated: when queue_connection is null and this names a connection in queue.connections,
+    // it is used as the connection (pre-2.2 behaviour). Set WHATSAPP_QUEUE_CONNECTION instead.
     'queue' => env('WHATSAPP_QUEUE', null),
 
     'base_url' => env('WHATSAPP_BASE_URL', 'https://graph.facebook.com/v23.0'),

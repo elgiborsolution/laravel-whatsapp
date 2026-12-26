@@ -65,6 +65,10 @@ Other `config/whatsapp.php` keys:
 | `tenant_attribute` | `WHATSAPP_TENANT_ATTRIBUTE` (`tenant_id`) | Attribute of the authenticated user matched against `whatsapp_accounts.tenant_id` (dot notation allowed) |
 | `tokens.max_attempts` | `5` | Failed verification attempts per phone before lockout |
 | `tokens.lockout_minutes` | `15` | Lockout / failure-counter window |
+| `queue_connection` | `WHATSAPP_QUEUE_CONNECTION` (`null`) | Queue connection for all package jobs; `null` = app default connection |
+| `queue` | `WHATSAPP_QUEUE` (`null`) | Queue name for all package jobs; `null` = the connection's default queue |
+| `broadcast.max_retries` | `3` | Retries of a failed `SendBroadcastChunkJob` after the first attempt |
+| `broadcast.retry_delay_seconds` | `30` | Seconds between `SendBroadcastChunkJob` attempts |
 
 ### Multi Account
 
@@ -420,7 +424,11 @@ protected $listen = [
 - Messages are sent via `SendMessageJob`.
 - Broadcasts are handled via `SendBroadcastChunkJob`.
 - Use Redis / SQS / Horizon queues for scaling.
-- Automatic retry: `tries = 3`, `backoff = 30s`. A failed attempt sets the message `status` to `retrying` and
+- Jobs go to `queue_connection` (`WHATSAPP_QUEUE_CONNECTION`) on queue `queue` (`WHATSAPP_QUEUE`).
+- `SendBroadcastChunkJob` retries `broadcast.max_retries` times, `broadcast.retry_delay_seconds` apart; a retried
+  chunk only queues recipients still `pending`. Each recipient is claimed atomically (`pending` → `queued`) before its
+  message is queued, so overlapping chunk jobs never queue it twice; if queueing fails it goes back to `pending`.
+- `SendMessageJob` retry: `tries = 3`, `backoff = 30s`. A failed attempt sets the message `status` to `retrying` and
   records `error_code` / `error_title` / `error_details`; the final failure sets `failed`.
 
 ---
@@ -460,6 +468,21 @@ Test coverage includes:
 ---
 
 ## ⬆️ Upgrading
+
+### To 2.2
+
+- `WHATSAPP_QUEUE` is now the queue **name** for every package job, and the new `WHATSAPP_QUEUE_CONNECTION` picks
+  the connection. Before 2.2 `WHATSAPP_QUEUE` was the connection for message/broadcast jobs and the queue name
+  for `ForwardWebhookJob`.
+- Compatibility: if `WHATSAPP_QUEUE_CONNECTION` is unset and `WHATSAPP_QUEUE` names a connection in
+  `config/queue.php`, it is still used as the connection (deprecated, removed next major). Move the value to
+  `WHATSAPP_QUEUE_CONNECTION`. If it named something else (a queue), message and broadcast jobs now go to that
+  queue on the default connection instead of failing with an unknown connection.
+- In that compatibility case `ForwardWebhookJob` now also uses the connection (it used the value as a queue name).
+- `SendBroadcastChunkJob` now reads `broadcast.max_retries` (default 3 → 4 attempts, was 2) and
+  `broadcast.retry_delay_seconds` (default 30 s, unchanged).
+- Published config: nothing to add. Missing top-level keys are filled from the package config, so
+  `WHATSAPP_QUEUE_CONNECTION` is read even if your published `config/whatsapp.php` has no `queue_connection` key.
 
 ### To 2.1
 

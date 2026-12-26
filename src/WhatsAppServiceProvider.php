@@ -34,6 +34,12 @@ class WhatsAppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Pre-2.2 apps set WHATSAPP_QUEUE to a connection name; keep that working until the next major.
+        $queue = config('whatsapp.queue');
+        if (config('whatsapp.queue_connection') === null && is_string($queue) && is_array(config("queue.connections.$queue"))) {
+            config(['whatsapp.queue_connection' => $queue, 'whatsapp.queue' => null]);
+        }
+
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
         $this->publishes([__DIR__ . '/../config/whatsapp.php' => config_path('whatsapp.php')], 'whatsapp-config');
         $this->publishes([__DIR__ . '/../database/migrations' => database_path('migrations')], 'whatsapp-migrations');

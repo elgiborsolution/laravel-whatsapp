@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.0] - 2026-12-26
+
+### Added
+- `queue_connection` config key (`WHATSAPP_QUEUE_CONNECTION`, default `null` = app default connection).
+
+### Fixed
+- `whatsapp.queue` was used as a queue connection for `SendMessageJob`/`SendBroadcastChunkJob` and as a queue name
+  for `ForwardWebhookJob`. Every job now uses `queue_connection` as connection and `queue` as queue name.
+- `broadcast.max_retries` and `broadcast.retry_delay_seconds` were never read. `SendBroadcastChunkJob` now uses them
+  (`tries` = 1 + `max_retries`, `backoff` = `retry_delay_seconds`); default attempts go from 2 to 4.
+- A retried or overlapping `SendBroadcastChunkJob` (`whatsapp:broadcast-run` re-dispatches pending recipients each run)
+  could queue the same recipient twice. Each recipient is now claimed with a conditional `pending` → `queued` update;
+  only the job that claimed it queues the message (claim and message row are written in one transaction). If queueing fails the recipient goes back to `pending`.
+
+### Deprecated
+- Setting `WHATSAPP_QUEUE` to a connection name. It still selects that connection while `queue_connection` is null;
+  use `WHATSAPP_QUEUE_CONNECTION`. Removed next major. See README "Upgrading → To 2.2".
+
 ## [2.1.1] - 2026-12-26
 
 ### Added
