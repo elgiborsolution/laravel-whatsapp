@@ -14,8 +14,8 @@ See [UPGRADE.md](UPGRADE.md).
 - Customized removed keys or `WHATSAPP_TENANT_ATTRIBUTE` set to anything but `tenant_id` throw `LegacyConfigException` (maintenance commands warn).
 - Class events replace string events: `Events\TokenVerified` (was `whatsapp.token.verified` /
   `whatsapp.token.verified.{type}`), `Events\CallPermissionUpdated` (was `whatsapp.call_permission.updated`, array payload).
-- `WHATSAPP_QUEUE` is only a queue name: the pre-2.2 fallback that used it as the connection is removed, and a
-  `WHATSAPP_QUEUE` equal to a queue connection name throws `LegacyConfigException` (use `WHATSAPP_QUEUE_CONNECTION`).
+- `WHATSAPP_QUEUE` is only a queue name: the pre-2.2 fallback that used it as the connection is removed, and, while
+  `WHATSAPP_QUEUE_CONNECTION` is unset, a `WHATSAPP_QUEUE` equal to a queue connection name throws `LegacyConfigException` (use `WHATSAPP_QUEUE_CONNECTION`).
 - Security: `per_page` on `GET /templates` and `GET /broadcasts` is capped at 100 (was unlimited) in both response modes;
   the only change to the default (envelope off) responses.
 

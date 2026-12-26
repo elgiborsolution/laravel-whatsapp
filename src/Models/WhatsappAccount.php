@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * @property ?string $tenant_id
+ */
 class WhatsappAccount extends Model
 {
     use HasFactory;

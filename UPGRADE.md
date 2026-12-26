@@ -42,9 +42,10 @@ published file (default values) keeps working; delete the old keys anyway.
 
 ### Queue
 
-The pre-2.2 fallback is gone: `WHATSAPP_QUEUE` is only a queue name. A `WHATSAPP_QUEUE` equal to the name of a
-configured queue connection (`config('queue.connections')`) throws `LegacyConfigException` by the same rules as the
-removed keys above. Move the value:
+The pre-2.2 fallback is gone: `WHATSAPP_QUEUE` is only a queue name. While `WHATSAPP_QUEUE_CONNECTION` is unset, a
+`WHATSAPP_QUEUE` equal to the name of a configured queue connection (`config('queue.connections')`) throws
+`LegacyConfigException` by the same rules as the removed keys above (with `WHATSAPP_QUEUE_CONNECTION` set, any queue
+name is accepted). Move the value:
 
 ```diff
 - WHATSAPP_QUEUE=redis

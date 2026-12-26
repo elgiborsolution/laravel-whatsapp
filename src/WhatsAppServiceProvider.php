@@ -47,10 +47,11 @@ class WhatsAppServiceProvider extends ServiceProvider
             'WHATSAPP_TENANT_ATTRIBUTE' => 'renamed to ELGIBOR_TENANT_USER_ATTRIBUTE (laravel-support tenancy)',
         ]);
 
-        // The pre-2.2 meaning (WHATSAPP_QUEUE = a connection) is gone: fail loudly instead of silently
-        // queueing on a same-named queue of the default connection. Same policy as assertAbsent().
+        // The pre-2.2 meaning (WHATSAPP_QUEUE = a connection, used while no queue_connection is set) is gone:
+        // fail loudly instead of silently queueing on a same-named queue of the default connection.
+        // With WHATSAPP_QUEUE_CONNECTION set, any queue name is valid. Same policy as assertAbsent().
         $queue = config('whatsapp.queue');
-        if (is_string($queue) && array_key_exists($queue, (array) config('queue.connections'))) {
+        if (config('whatsapp.queue_connection') === null && is_string($queue) && array_key_exists($queue, (array) config('queue.connections'))) {
             LegacyConfig::raise(new LegacyConfigException(
                 "elgibor-solution/laravel-whatsapp-meta: config whatsapp.queue (WHATSAPP_QUEUE) is '{$queue}', the name of a queue connection. "
                 ."It is only a queue name since 3.0: set WHATSAPP_QUEUE_CONNECTION={$queue} and WHATSAPP_QUEUE to a queue name (or unset it). See UPGRADE.md."

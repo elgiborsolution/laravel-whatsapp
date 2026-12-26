@@ -108,6 +108,10 @@ class UpgradeTest extends TestCase
         // A plain queue name (no such connection) is fine.
         config(['whatsapp.queue' => 'whatsapp']);
         $this->bootProviderAgain(console: false);
+
+        // Valid 2.2+ setup: connection set explicitly, queue named like a connection.
+        config(['queue.connections.whatsapp' => ['driver' => 'redis'], 'whatsapp.queue_connection' => 'whatsapp', 'whatsapp.queue' => 'whatsapp']);
+        $this->bootProviderAgain(console: false);
     }
 
     public function test_whatsapp_tenant_attribute_env_only_fails_when_it_differs_from_the_old_default(): void
