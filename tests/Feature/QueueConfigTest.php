@@ -15,12 +15,6 @@ class QueueConfigTest extends TestCase
         $app['config']->set('whatsapp.queue', 'whatsapp');
     }
 
-    protected function legacyConnectionName($app): void
-    {
-        $app['config']->set('queue.connections.redis', ['driver' => 'redis']);
-        $app['config']->set('whatsapp.queue', 'redis');
-    }
-
     protected function connectionAndQueue($app): void
     {
         $app['config']->set('queue.connections.redis', ['driver' => 'redis']);
@@ -70,16 +64,7 @@ class QueueConfigTest extends TestCase
         ], $this->dispatchAll());
     }
 
-    #[DefineEnvironment('legacyConnectionName')]
-    public function test_whatsapp_queue_is_only_a_queue_name_even_when_it_names_a_connection(): void
-    {
-        // 3.0 removed the pre-2.2 fallback that used it as the connection.
-        $this->assertSame([
-            SendMessageJob::class => [[null, 'redis'], [null, 'redis']],
-            SendBroadcastChunkJob::class => [[null, 'redis']],
-            ForwardWebhookJob::class => [[null, 'redis']],
-        ], $this->dispatchAll());
-    }
+    // WHATSAPP_QUEUE naming a connection fails loudly at boot: UpgradeTest.
 
     #[DefineEnvironment('connectionAndQueue')]
     public function test_queue_connection_and_queue_name_are_applied_separately(): void

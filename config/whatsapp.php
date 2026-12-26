@@ -91,5 +91,6 @@ return [
     'base_url' => env('WHATSAPP_BASE_URL', 'https://graph.facebook.com/v23.0'),
 
     // Removed env vars still set in .env (names only; checked at boot, survives config:cache).
-    'removed_env' => LegacyConfig::env(['WHATSAPP_TENANT_ATTRIBUTE']),
+    // WHATSAPP_TENANT_ATTRIBUTE set to its old default 'tenant_id' is inert (same as the new default).
+    'removed_env' => env('WHATSAPP_TENANT_ATTRIBUTE', 'tenant_id') === 'tenant_id' ? [] : LegacyConfig::env(['WHATSAPP_TENANT_ATTRIBUTE']),
 ];

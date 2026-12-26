@@ -83,6 +83,56 @@ class UpgradeTest extends TestCase
         Log::shouldHaveReceived('warning')->twice();
     }
 
+    public function test_whatsapp_queue_naming_a_connection_fails_except_in_maintenance_commands(): void
+    {
+        config(['queue.connections.redis' => ['driver' => 'redis'], 'whatsapp.queue' => 'redis']);
+
+        try {
+            $this->bootProviderAgain(console: false);
+            $this->fail('expected LegacyConfigException');
+        } catch (LegacyConfigException $e) {
+            $this->assertStringContainsString('WHATSAPP_QUEUE_CONNECTION=redis', $e->getMessage());
+        }
+        foreach (['whatsapp:broadcast-run', 'queue:work', 'route:cache'] as $command) {
+            try {
+                $this->bootProviderAgain(console: true, command: $command);
+                $this->fail("expected LegacyConfigException in {$command}");
+            } catch (LegacyConfigException) {
+            }
+        }
+
+        Log::spy();
+        $this->bootProviderAgain(console: true, command: 'whatsapp:install');
+        Log::shouldHaveReceived('warning')->once();
+
+        // A plain queue name (no such connection) is fine.
+        config(['whatsapp.queue' => 'whatsapp']);
+        $this->bootProviderAgain(console: false);
+    }
+
+    public function test_whatsapp_tenant_attribute_env_only_fails_when_it_differs_from_the_old_default(): void
+    {
+        $removedEnv = function (?string $value): array {
+            if ($value === null) {
+                putenv('WHATSAPP_TENANT_ATTRIBUTE');
+                unset($_ENV['WHATSAPP_TENANT_ATTRIBUTE'], $_SERVER['WHATSAPP_TENANT_ATTRIBUTE']);
+            } else {
+                putenv("WHATSAPP_TENANT_ATTRIBUTE={$value}");
+                $_ENV['WHATSAPP_TENANT_ATTRIBUTE'] = $_SERVER['WHATSAPP_TENANT_ATTRIBUTE'] = $value;
+            }
+
+            return (require __DIR__.'/../../config/whatsapp.php')['removed_env'];
+        };
+
+        try {
+            $this->assertSame([], $removedEnv(null));
+            $this->assertSame([], $removedEnv('tenant_id'));
+            $this->assertSame(['WHATSAPP_TENANT_ATTRIBUTE' => true], $removedEnv('company.id'));
+        } finally {
+            $removedEnv(null);
+        }
+    }
+
     public function test_prefix_and_disabling_come_from_config(): void
     {
         config(['whatsapp.routes.prefix' => '/x/wa/']);

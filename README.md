@@ -530,7 +530,7 @@ Test coverage includes:
 3.0 moves the route keys into `routes` (`routes_prefix` → `routes.prefix`, `routes_middleware` → `routes.middleware`,
 `webhook_middleware` → `routes.webhook_middleware`), reads the user's tenant from laravel-support
 (`ELGIBOR_TENANT_USER_ATTRIBUTE` instead of `WHATSAPP_TENANT_ATTRIBUTE`), replaces the string events with class events,
-makes `WHATSAPP_QUEUE` only a queue name, caps `per_page` at 100 and adds the optional response envelope. Customized
+makes `WHATSAPP_QUEUE` only a queue name (a connection name there throws), caps `per_page` at 100 and adds the optional response envelope. Customized
 removed keys throw `LegacyConfigException` until moved. Step-by-step guide for every major: [UPGRADE.md](UPGRADE.md).
 
 ---

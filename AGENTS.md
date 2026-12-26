@@ -105,9 +105,9 @@ webhook keeps Meta's format in both modes.
 | `broadcast.max_retries`, `broadcast.retry_delay_seconds` | `SendBroadcastChunkJob` retries after the first attempt (3) and seconds between attempts (30). |
 | `broadcast.stuck_after_minutes` | `broadcast-run` re-dispatches broadcast messages still `queued` this long (30, `WHATSAPP_BROADCAST_STUCK_AFTER_MINUTES`; 0 = off). |
 | `queue_connection` | Queue connection for all package jobs (`WHATSAPP_QUEUE_CONNECTION`, null = app default). |
-| `queue` | Queue name for all package jobs (`WHATSAPP_QUEUE`); only a queue name. |
+| `queue` | Queue name for all package jobs (`WHATSAPP_QUEUE`); only a queue name. A value equal to a `queue.connections` key throws `LegacyConfigException` at boot (`LegacyConfig::raise`, same policy as removed keys). |
 | `base_url` | Graph API base URL (default `https://graph.facebook.com/v23.0`). |
-| `removed_env` | `LegacyConfig::env(['WHATSAPP_TENANT_ATTRIBUTE'])` (names of removed env vars still set). |
+| `removed_env` | `LegacyConfig::env(['WHATSAPP_TENANT_ATTRIBUTE'])` unless it equals the old default `tenant_id` (names of removed env vars still set). |
 
 Removed in 3.0, checked by `LegacyConfig::assertAbsent()` first in `boot()` (customized → `LegacyConfigException`,
 maintenance commands only warn): `routes_prefix`, `routes_middleware`, `webhook_middleware`, `tenant_attribute`, env

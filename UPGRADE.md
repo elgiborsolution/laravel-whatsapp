@@ -35,15 +35,16 @@ The user's tenant (account access, inbound tokens) is read by laravel-support's 
 the rule, bind your own `ElgiborSolution\Support\Tenancy\TenantResolver` (config `elgibor.tenancy.resolver`).
 
 Customized removed keys (`routes_prefix`, `routes_middleware`, `webhook_middleware`, `tenant_attribute` with a
-non-default value) and a set `WHATSAPP_TENANT_ATTRIBUTE` throw `LegacyConfigException` until they are moved (HTTP,
+non-default value) and `WHATSAPP_TENANT_ATTRIBUTE` set to anything but `tenant_id` throw `LegacyConfigException` until they are moved (HTTP,
 queue workers, scheduled commands such as `whatsapp:broadcast-run`, `route:cache`, `config:cache`); only maintenance
 commands (`package:discover`, `vendor:publish`, `config:clear`, `whatsapp:install`, ...) warn. An untouched 2.x
 published file (default values) keeps working; delete the old keys anyway.
 
 ### Queue
 
-The pre-2.2 fallback is gone: `WHATSAPP_QUEUE` is only a queue name, even when it equals the name of a queue
-connection. If you still use it to pick the connection, move the value:
+The pre-2.2 fallback is gone: `WHATSAPP_QUEUE` is only a queue name. A `WHATSAPP_QUEUE` equal to the name of a
+configured queue connection (`config('queue.connections')`) throws `LegacyConfigException` by the same rules as the
+removed keys above. Move the value:
 
 ```diff
 - WHATSAPP_QUEUE=redis
