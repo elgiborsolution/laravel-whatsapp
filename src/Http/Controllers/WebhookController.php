@@ -48,7 +48,7 @@ class WebhookController extends Controller
             $account = WhatsappAccount::where('phone_number_id', $phoneId)->first();
             if ($account && $account->webhook_forward_url) {
                 ForwardWebhookJob::dispatch($account->webhook_forward_url, $payload)
-                    ->onQueue(config('whatsapp.queue'));
+                    ->onConnection(config('whatsapp.queue_connection'))->onQueue(config('whatsapp.queue'));
             }
         }
 

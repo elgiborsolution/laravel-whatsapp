@@ -35,7 +35,7 @@ php artisan migrate
 - Tech Provider services (`ESolution\WhatsApp\Services\TechProvider\`, singletons): `AssetService`, `FlowsService`, `MediaService`,
   `OnboardingService`, `ProfileService`, `AnalyticsService`.
 - Jobs: `SendMessageJob` (tries 3, backoff 30 s; failed attempt → `retrying`, last → `failed` with `error_*`),
-  `SendBroadcastChunkJob` (tries 2), `ForwardWebhookJob` (tries 3, 30 s timeout).
+  `SendBroadcastChunkJob` (1 + `broadcast.max_retries` tries, `broadcast.retry_delay_seconds` backoff; only queues `pending` recipients), `ForwardWebhookJob` (tries 3, 30 s timeout).
 - Command: `whatsapp:broadcast-run {--id=}` enqueues due `scheduled`/`running` broadcasts in chunks.
 - Phone numbers are normalized: non-digits stripped, leading `0` → `62`.
 
@@ -86,8 +86,10 @@ Routes (prefix `routes_prefix`, default `whatsapp`; management routes use `route
 | `tenant_attribute` | User attribute (dot notation) matched to `whatsapp_accounts.tenant_id` (default `tenant_id`). |
 | `tokens.max_attempts`, `tokens.lockout_minutes` | Failed code attempts per phone before lockout (5) and window (15 min). |
 | `single_account.*` | `.env`-defined account (`enabled`, `name`, `phone_number_id`, `access_token`, `waba_id`). |
-| `broadcast.chunk_size`, `broadcast.rate_per_min` | Defaults for new broadcasts (100, 60). `broadcast.max_retries` / `retry_delay_seconds` are not read by the code. |
-| `queue` | Queue **connection** for `SendMessageJob`/`SendBroadcastChunkJob`; used as queue **name** for `ForwardWebhookJob`. |
+| `broadcast.chunk_size`, `broadcast.rate_per_min` | Defaults for new broadcasts (100, 60). |
+| `broadcast.max_retries`, `broadcast.retry_delay_seconds` | `SendBroadcastChunkJob` retries after the first attempt (3) and seconds between attempts (30). |
+| `queue_connection` | Queue connection for all package jobs (`WHATSAPP_QUEUE_CONNECTION`, null = app default). |
+| `queue` | Queue name for all package jobs (`WHATSAPP_QUEUE`). Deprecated fallback: if `queue_connection` is null and this names a connection in `queue.connections`, the provider's `boot()` moves it to `queue_connection`. |
 | `base_url` | Graph API base URL (default `https://graph.facebook.com/v23.0`). |
 
 ## Permissions

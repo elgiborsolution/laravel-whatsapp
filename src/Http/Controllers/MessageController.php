@@ -28,7 +28,7 @@ class MessageController extends Controller
             'status' => 'queued'
         ]);
 
-        dispatch((new SendMessageJob($msg->id))->onConnection(config('whatsapp.queue')));
+        dispatch((new SendMessageJob($msg->id))->onConnection(config('whatsapp.queue_connection'))->onQueue(config('whatsapp.queue')));
 
         return response()->json(['queued' => true, 'message_id' => $msg->id]);
     }
