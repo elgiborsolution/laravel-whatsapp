@@ -3,8 +3,8 @@
 namespace ESolution\WhatsApp\Console\Commands;
 
 use Illuminate\Console\Command;
-use ESolution\WhatsApp\Models\{WhatsappBroadcast, WhatsappBroadcastRecipient};
-use ESolution\WhatsApp\Jobs\SendBroadcastChunkJob;
+use ESolution\WhatsApp\Models\{WhatsappBroadcast, WhatsappBroadcastRecipient, WhatsappMessage};
+use ESolution\WhatsApp\Jobs\{SendBroadcastChunkJob, SendMessageJob};
 
 class BroadcastRunCommand extends Command
 {
@@ -43,6 +43,43 @@ class BroadcastRunCommand extends Command
         }
 
         $this->info("Total dispatched recipients: {$count}");
+
+        if ($requeued = $this->requeueStuckMessages()) {
+            $this->info("Re-dispatched {$requeued} stuck broadcast messages.");
+        }
         return self::SUCCESS;
+    }
+
+    /**
+     * Broadcast messages still `queued` after broadcast.stuck_after_minutes lost their SendMessageJob
+     * (worker killed between the claim commit and the dispatch). Re-dispatch them once per threshold.
+     * Safe against double sends: SendMessageJob claims queued -> sending, so if the original job does
+     * still run, only one of the two sends.
+     */
+    protected function requeueStuckMessages(): int
+    {
+        $minutes = (int) config('whatsapp.broadcast.stuck_after_minutes', 10);
+        if ($minutes <= 0) return 0;
+
+        $count = 0;
+        $stuck = WhatsappMessage::where('status', 'queued')
+            ->whereNotNull('payload->broadcast_id')
+            ->when($this->option('id'), fn ($q, $id) => $q->where('payload->broadcast_id', (int) $id))
+            ->where('updated_at', '<', now()->subMinutes($minutes));
+
+        foreach ($stuck->lazyById(200) as $m) {
+            // Claim by moving updated_at off the value we read: a concurrent broadcast-run matches 0 rows,
+            // and the row is not picked again until another full threshold passes.
+            $claimed = WhatsappMessage::whereKey($m->id)->where('status', 'queued')
+                ->where('updated_at', $m->getRawOriginal('updated_at'))
+                ->update(['updated_at' => now()]);
+            if (!$claimed) continue;
+
+            dispatch((new SendMessageJob($m->id))
+                ->onConnection(config('whatsapp.queue_connection'))->onQueue(config('whatsapp.queue')));
+            $count++;
+        }
+
+        return $count;
     }
 }

@@ -4,11 +4,20 @@ namespace ESolution\WhatsApp\Models;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
+use ESolution\WhatsApp\Database\Factories\WhatsappAccountFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 
 class WhatsappAccount extends Model
 {
+    use HasFactory;
+
+    protected static function newFactory(): WhatsappAccountFactory
+    {
+        return WhatsappAccountFactory::new();
+    }
+
     protected $fillable = ['name', 'waba_id', 'phone_number_id', 'access_token', 'is_default', 'meta', 'webhook_forward_url', 'tenant_id'];
     protected $casts = ['meta' => 'array', 'is_default' => 'boolean'];
     protected $hidden = ['access_token'];

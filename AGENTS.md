@@ -34,9 +34,11 @@ php artisan migrate
   (scope `accessibleBy($user)` via their account), `WhatsappBroadcastRecipient`, `WhatsappMessage`, `WhatsappToken`.
 - Tech Provider services (`ESolution\WhatsApp\Services\TechProvider\`, singletons): `AssetService`, `FlowsService`, `MediaService`,
   `OnboardingService`, `ProfileService`, `AnalyticsService`.
-- Jobs: `SendMessageJob` (tries 3, backoff 30 s; failed attempt → `retrying`, last → `failed` with `error_*`),
+- Jobs: `SendMessageJob` (tries 3, backoff 30 s; first claims the message `queued`/`retrying` → `sending` and skips it otherwise, so duplicate jobs never double-send; failed attempt → `retrying`, last → `failed` with `error_*`),
   `SendBroadcastChunkJob` (1 + `broadcast.max_retries` tries, `broadcast.retry_delay_seconds` backoff; claims each recipient atomically `pending` → `queued`, reverts to `pending` if queueing fails), `ForwardWebhookJob` (tries 3, 30 s timeout).
-- Command: `whatsapp:broadcast-run {--id=}` enqueues due `scheduled`/`running` broadcasts in chunks.
+- Command: `whatsapp:broadcast-run {--id=}` enqueues due `scheduled`/`running` broadcasts in chunks, then re-dispatches
+  `SendMessageJob` for broadcast messages still `queued` after `broadcast.stuck_after_minutes` (job lost to a worker crash;
+  claimed by a conditional `updated_at` update, so concurrent runs dispatch once).
 - Phone numbers are normalized: non-digits stripped, leading `0` → `62`.
 
 Routes (prefix `routes_prefix`, default `whatsapp`; management routes use `routes_middleware` + `can:<ability>`).
@@ -89,6 +91,7 @@ Full request/response schemas: `docs/openapi.json` (OpenAPI 3.1).
 | `single_account.*` | `.env`-defined account (`enabled`, `name`, `phone_number_id`, `access_token`, `waba_id`). |
 | `broadcast.chunk_size`, `broadcast.rate_per_min` | Defaults for new broadcasts (100, 60). |
 | `broadcast.max_retries`, `broadcast.retry_delay_seconds` | `SendBroadcastChunkJob` retries after the first attempt (3) and seconds between attempts (30). |
+| `broadcast.stuck_after_minutes` | `broadcast-run` re-dispatches broadcast messages still `queued` this long (10, `WHATSAPP_BROADCAST_STUCK_AFTER_MINUTES`; 0 = off). |
 | `queue_connection` | Queue connection for all package jobs (`WHATSAPP_QUEUE_CONNECTION`, null = app default). |
 | `queue` | Queue name for all package jobs (`WHATSAPP_QUEUE`). Deprecated fallback: if `queue_connection` is null and this names a connection in `queue.connections`, the provider's `boot()` moves it to `queue_connection`. |
 | `base_url` | Graph API base URL (default `https://graph.facebook.com/v23.0`). |
@@ -121,20 +124,39 @@ stored once per Meta message id (check-then-insert, not a unique index). If the 
 
 ## Testing in apps
 
-No fake yet. Use `Queue::fake()` to assert `SendMessageJob` / `SendBroadcastChunkJob` dispatch, `Http::fake` for
-`graph.facebook.com` when calling the service directly, and `Event::fake(['whatsapp.token.verified'])` for tokens:
+`ESolution\WhatsApp\Testing\` (autoloaded, never active unless called):
+
+- `WhatsAppFake::fake(array $overrides = []): static` stubs only `<base_url>/*` with `Http::fake` (composes with the app's
+  own stubs for other hosts) and returns Graph API v23 bodies: `send` → `{messaging_product, contacts, messages:[{id: wamid…}]}`,
+  `markRead`/`deleteTemplate` → `{success:true}`, `listTemplates`, `createTemplate` (`PENDING`), `getTemplate`. Other Graph calls
+  get a 400 "not faked". Sets `app_secret` / `webhook_verify_token` to random test values (pin with overrides of the same name).
+  Overrides per operation: array merged over the default body, or `Closure(Request)` returning a response.
+  `failNext(string $op, int|Throwable $statusOrException = 400, ?array $body = null)` (Meta error envelope: 401 → code 190,
+  429 → 130429, else 131026). Assertions: `assertMessageSent(string $to, ?callable $fn(array $body, Request))`,
+  `assertMessageNotSent`, `assertSentCount(int)` (accepted sends), `assertNothingSent()` (no Graph request at all),
+  `assertMarkedRead(string $wamid)`, `assertTemplateCreated(?callable)`, `sent(): array`.
+- `WhatsAppWebhook` builds `POST <prefix>/webhook` signed with `X-Hub-Signature-256` from `app_secret`:
+  `sent|delivered|read(WhatsappMessage|string $wamid, array $extra = [])`, `failed($msg, int $code = 131026, string $title, ?string $details)`,
+  `status($msg, string $status, array $extra)`, `inboundText(string $from, string $text, WhatsappAccount|string|null $to = null)`,
+  `inbound(string $from, array $message, $to = null)`; options `withSecret()`, `unsigned()`; output `payload()`,
+  `toRequest(): array{method, uri, body, headers}`, `send(TestCase): TestResponse` (posts the exact signed raw body).
+- Factories: `WhatsappAccount::factory()` (states `default()`, `forTenant($id)`), `WhatsappMessage::factory()` (state `sent()` with a wamid).
 
 ```php
-Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.1']]], 200)]);
-WhatsApp::sendText(WhatsappAccount::resolve(), '08123456789', 'hi');
+$fake = WhatsAppFake::fake();
+WhatsappAccount::factory()->default()->create();
+$this->postJson('/whatsapp/messages/send', ['to' => '0812345678', 'type' => 'text', 'payload' => ['body' => 'Hi']])->assertOk();
+$fake->assertMessageSent('0812345678', fn ($body) => $body['text']['body'] === 'Hi');
+WhatsAppWebhook::delivered(WhatsappMessage::first())->send($this)->assertOk();
 ```
 
-Sign webhook test payloads like Meta: header `X-Hub-Signature-256: sha256=` . `hash_hmac('sha256', $rawBody, $appSecret)`
-(see `postWebhook()` in `tests/TestCase.php`).
+Queue must run jobs (`sync`) for the send to happen in the test; with `Queue::fake()` assert `SendMessageJob` instead.
 
 ## Invariants (do not break)
 
 - Webhook signature is verified before any side effect; empty `app_secret` / verify token fails closed.
+- At-most-once sends: `SendMessageJob` only sends after atomically claiming `queued`/`retrying` → `sending`. A message left
+  `sending` (worker killed mid-request) is never re-sent automatically; the stuck sweep only touches `queued` broadcast messages.
 - Management routes stay authenticated + `can:`-guarded by default; ability names only from `config('whatsapp.permissions')`.
 - Account access: every authenticated use of an account goes through `resolveFor` / `accessibleBy` / route binding;
   path ids (`phoneNumberId`, `mediaId`, `flowId`) are tied to the account; inaccessible → 404. `Accounts.Manage` never

@@ -2,10 +2,19 @@
 
 namespace ESolution\WhatsApp\Models;
 
+use ESolution\WhatsApp\Database\Factories\WhatsappMessageFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class WhatsappMessage extends Model
 {
+    use HasFactory;
+
+    protected static function newFactory(): WhatsappMessageFactory
+    {
+        return WhatsappMessageFactory::new();
+    }
+
     protected $table = 'whatsapp_messages';
 
     protected $fillable = [

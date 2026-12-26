@@ -116,7 +116,8 @@ class WebhookController extends Controller
                     $err = $st['errors'][0] ?? [];
                     $m->error_code    = $err['code']   ?? null;
                     $m->error_title   = $err['title']  ?? null;
-                    $m->error_details = $err['details'] ?? null;
+                    // Meta sends errors[0].error_data.details; top-level 'details' kept for older payloads.
+                    $m->error_details = $err['error_data']['details'] ?? $err['details'] ?? null;
                 }
                 $m->save();
 

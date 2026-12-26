@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.0] - 2026-12-26
+
+### Added
+- Test fakes for apps (`src/Testing/`, never active unless called): `WhatsAppFake` (Graph API stubs over `Http::fake`,
+  `failNext`, intent assertions) and `WhatsAppWebhook` (Meta-signed status / inbound webhook requests). See README "Testing your app".
+- Model factories: `WhatsappAccount::factory()`, `WhatsappMessage::factory()`.
+- Stuck broadcast recovery: `whatsapp:broadcast-run` re-dispatches `SendMessageJob` for broadcast messages still `queued`
+  after `broadcast.stuck_after_minutes` (new config key, default 10, `0` disables) — the case of a worker killed between
+  claiming a recipient and queueing its job.
+
+### Changed
+- `SendMessageJob` claims its message atomically (`queued`/`retrying` → `sending`) before calling Meta and skips messages in
+  any other status, so duplicate jobs never double-send. New transient message status `sending`. If your app dispatches
+  `SendMessageJob` for a message in another status (e.g. re-sending a `failed` one), set it back to `queued` first.
+
+### Fixed
+- Failed-status webhooks now store Meta's `errors[0].error_data.details` in `error_details` (previously read a top-level
+  `details` key that Meta does not send).
+
 ## [2.3.0] - 2026-12-26
 
 ### Added
