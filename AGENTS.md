@@ -145,7 +145,7 @@ Sign webhook test payloads like Meta: header `X-Hub-Signature-256: sha256=` . `h
 
 ## Working on this repo
 
-- PHP/composer only via `~/work/tools/xphp`. `composer test` (PHPUnit + Orchestra Testbench),
+- `composer install`, then `composer test` (PHPUnit + Orchestra Testbench),
   `composer validate --strict`, `composer audit`.
 - Tests: `tests/Feature` (webhooks, security, account access, tech provider API), `tests/Unit`, `tests/Integration`;
   base `tests/TestCase.php` (acts as an all-abilities user by default).
