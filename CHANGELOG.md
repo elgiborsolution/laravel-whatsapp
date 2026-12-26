@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.0] - 2026-12-26
+
+### Security
+- Account access control: `whatsapp_accounts.tenant_id` (new nullable column). Users can only use accounts of
+  their own tenant (`whatsapp.tenant_attribute`, default `tenant_id`) for sending, the `/accounts/{account}/...`
+  routes, the default-account pick, and template/broadcast listing and reads. Other accounts return 404.
+  Accounts with no tenant, including all existing rows, are restricted to the new `WhatsApp.Accounts.Manage`
+  permission. See README "Upgrading → To 2.1".
+
+### Fixed
+- A failed provider send left the message `queued`. Each failed attempt now records `error_code`, `error_title`
+  and `error_details` with status `retrying`; the final failure sets `failed`.
+- Inbound webhook messages are stored with their account (matched by `phone_number_id`) instead of none.
+
 ## [2.0.0] - 2026-12-25
 
 ### Security

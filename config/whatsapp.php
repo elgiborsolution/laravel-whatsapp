@@ -38,12 +38,18 @@ return [
         'media_create' => 'WhatsApp.Media.Create',
         'media_delete' => 'WhatsApp.Media.Delete',
         'accounts_onboard' => 'WhatsApp.Accounts.Onboard',
+        // Use accounts with no tenant (tenant_id null, e.g. all accounts created before 2.1). Never crosses tenants.
+        'accounts_manage' => 'WhatsApp.Accounts.Manage',
         'profiles_view' => 'WhatsApp.Profiles.View',
         'profiles_edit' => 'WhatsApp.Profiles.Edit',
         'analytics_view' => 'WhatsApp.Analytics.View',
         'tokens_create' => 'WhatsApp.Tokens.Create',
         'tokens_verify' => 'WhatsApp.Tokens.Verify',
     ],
+
+    // Account access: a user may use an account whose tenant_id equals this attribute of the
+    // authenticated user (dot notation allowed, e.g. 'company.id').
+    'tenant_attribute' => env('WHATSAPP_TENANT_ATTRIBUTE', 'tenant_id'),
 
     'tokens' => [
         // Failed verification attempts per phone (messages carrying a code-like value

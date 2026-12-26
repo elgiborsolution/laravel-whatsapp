@@ -10,7 +10,7 @@ class BroadcastController extends Controller
 {
     public function index(Request $r)
     {
-        return WhatsappBroadcast::query()
+        return WhatsappBroadcast::accessibleBy($r->user())
             ->when($r->status, fn($q,$s)=>$q->where('status',$s))
             ->paginate($r->get('per_page', 25));
     }
@@ -27,7 +27,7 @@ class BroadcastController extends Controller
             'rate_per_min' => 'nullable|integer',
         ]);
 
-        $acc = WhatsappAccount::resolve($data['whatsapp_account_id'] ?? null);
+        $acc = WhatsappAccount::resolveFor($r->user(), $data['whatsapp_account_id'] ?? null);
 
         $b = WhatsappBroadcast::create([
             'whatsapp_account_id' => $acc->id ?: ($data['whatsapp_account_id'] ?? null),
@@ -58,7 +58,7 @@ class BroadcastController extends Controller
 
     public function schedule($id, Request $r)
     {
-        $b = WhatsappBroadcast::findOrFail($id);
+        $b = WhatsappBroadcast::accessibleBy($r->user())->findOrFail($id);
         $data = $r->validate(['scheduled_at'=>'required|date']);
         $b->scheduled_at = $data['scheduled_at'];
         $b->status = 'scheduled';
@@ -66,13 +66,13 @@ class BroadcastController extends Controller
         return response()->json(['scheduled'=>true]);
     }
 
-    public function pause($id) {
-        $b = WhatsappBroadcast::findOrFail($id);
+    public function pause($id, Request $r) {
+        $b = WhatsappBroadcast::accessibleBy($r->user())->findOrFail($id);
         $b->status = 'paused'; $b->save();
         return ['paused'=>true];
     }
-    public function resume($id) {
-        $b = WhatsappBroadcast::findOrFail($id);
+    public function resume($id, Request $r) {
+        $b = WhatsappBroadcast::accessibleBy($r->user())->findOrFail($id);
         $b->status = 'scheduled'; $b->save();
         return ['resumed'=>true];
     }
