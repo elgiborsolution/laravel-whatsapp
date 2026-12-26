@@ -2,6 +2,7 @@
 
 namespace ESolution\WhatsApp\Models;
 
+use ElgiborSolution\Support\Tenancy\TenantResolver;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use ESolution\WhatsApp\Database\Factories\WhatsappAccountFactory;
@@ -46,7 +47,7 @@ class WhatsappAccount extends Model
      */
     public function scopeAccessibleBy(Builder $q, ?Authenticatable $user): Builder
     {
-        $tenant = static::tenantOf($user);
+        $tenant = app(TenantResolver::class)->forUser($user);
         $manage = $user && Gate::forUser($user)->allows(config('whatsapp.permissions.accounts_manage', 'WhatsApp.Accounts.Manage'));
 
         return $q->where(function (Builder $q) use ($tenant, $manage) {
@@ -66,14 +67,6 @@ class WhatsappAccount extends Model
     public function ownsPhoneNumber(string $phoneNumberId): bool
     {
         return $this->phone_number_id !== null && hash_equals((string) $this->phone_number_id, $phoneNumberId);
-    }
-
-    public static function tenantOf(?Authenticatable $user): ?string
-    {
-        $tenant = $user ? data_get($user, config('whatsapp.tenant_attribute', 'tenant_id')) : null;
-
-        // Cast: tenant_id is a string column; an int binding fails on pgsql.
-        return $tenant === null || $tenant === '' ? null : (string) $tenant;
     }
 
     /** The .env single account: the app's only account, usable by anyone holding the route permission. */

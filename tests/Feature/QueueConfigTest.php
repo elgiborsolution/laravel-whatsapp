@@ -71,12 +71,13 @@ class QueueConfigTest extends TestCase
     }
 
     #[DefineEnvironment('legacyConnectionName')]
-    public function test_legacy_whatsapp_queue_naming_a_connection_still_selects_that_connection(): void
+    public function test_whatsapp_queue_is_only_a_queue_name_even_when_it_names_a_connection(): void
     {
+        // 3.0 removed the pre-2.2 fallback that used it as the connection.
         $this->assertSame([
-            SendMessageJob::class => [['redis', null], ['redis', null]],
-            SendBroadcastChunkJob::class => [['redis', null]],
-            ForwardWebhookJob::class => [['redis', null]],
+            SendMessageJob::class => [[null, 'redis'], [null, 'redis']],
+            SendBroadcastChunkJob::class => [[null, 'redis']],
+            ForwardWebhookJob::class => [[null, 'redis']],
         ], $this->dispatchAll());
     }
 

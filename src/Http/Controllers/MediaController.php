@@ -5,6 +5,7 @@ namespace ESolution\WhatsApp\Http\Controllers;
 use ESolution\WhatsApp\Models\WhatsappAccount;
 use ESolution\WhatsApp\Services\TechProvider\MediaService;
 use Illuminate\Http\Request;
+use ElgiborSolution\Support\Http\ApiResponse;
 use Illuminate\Routing\Controller;
 
 class MediaController extends Controller
@@ -23,7 +24,9 @@ class MediaController extends Controller
 
         $path = $request->file('file')->getRealPath();
 
-        return response()->json($this->service->upload($account, $path, $request->type));
+        $data = $this->service->upload($account, $path, $request->type);
+
+        return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
     }
 
     /**
@@ -32,7 +35,9 @@ class MediaController extends Controller
     public function show(WhatsappAccount $account, string $mediaId)
     {
         try {
-            return response()->json($this->service->getMedia($account, $mediaId));
+            $data = $this->service->getMedia($account, $mediaId);
+
+            return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
         } catch (\RuntimeException) {
             abort(404, 'Media not found for this account.');
         }
@@ -46,6 +51,6 @@ class MediaController extends Controller
         $success = $this->service->deleteMedia($account, $mediaId);
         abort_unless($success, 404, 'Media not found for this account.');
 
-        return response()->json(['success' => $success]);
+        return ApiResponse::enabled() ? ApiResponse::success(['success' => $success]) : response()->json(['success' => $success]);
     }
 }

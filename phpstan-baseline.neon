@@ -1,0 +1,337 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappBroadcast\:\:\$chunk_size\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Console/Commands/BroadcastRunCommand.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappBroadcast\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Console/Commands/BroadcastRunCommand.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappBroadcast\|Illuminate\\Database\\Eloquent\\Collection\<int, ESolution\\WhatsApp\\Models\\WhatsappBroadcast\>\:\:\$scheduled_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/BroadcastController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappBroadcast\|Illuminate\\Database\\Eloquent\\Collection\<int, ESolution\\WhatsApp\\Models\\WhatsappBroadcast\>\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Http/Controllers/BroadcastController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappTemplate\:\:\$components\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/TemplateController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappTemplate\:\:\$language\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/TemplateController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappTemplate\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/TemplateController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappTemplate\|Illuminate\\Database\\Eloquent\\Collection\<int, ESolution\\WhatsApp\\Models\\WhatsappTemplate\>\:\:\$whatsapp_account_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/TemplateController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$webhook_forward_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$delivered_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$error_code\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$error_details\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$error_title\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$payload\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$read_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$sent_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$to\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$wa_message_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$whatsapp_account_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Http/Controllers/WebhookController.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$phone_number_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendBroadcastChunkJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappBroadcast\:\:\$payload\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendBroadcastChunkJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappBroadcast\:\:\$rate_per_min\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendBroadcastChunkJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappBroadcast\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendBroadcastChunkJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappBroadcast\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendBroadcastChunkJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappBroadcast\:\:\$whatsapp_account_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendBroadcastChunkJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappBroadcastRecipient\:\:\$to\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendBroadcastChunkJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$payload\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendMessageJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$sent_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendMessageJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendMessageJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$to\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Jobs/SendMessageJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendMessageJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$wa_message_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendMessageJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$whatsapp_account_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Jobs/SendMessageJob.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$phone_number_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Models/WhatsappAccount.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 1
+			path: src/Models/WhatsappAccount.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$access_token\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/TechProvider/AnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$waba_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/TechProvider/AnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$access_token\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/TechProvider/AssetService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$waba_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/TechProvider/AssetService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$access_token\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/TechProvider/FlowsService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$waba_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Services/TechProvider/FlowsService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$access_token\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Services/TechProvider/MediaService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$phone_number_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Services/TechProvider/MediaService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$access_token\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/TechProvider/ProfileService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$access_token\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/WhatsAppService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$phone_number_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/WhatsAppService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$waba_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Services/WhatsAppService.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappToken\:\:\$token\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Services/WhatsAppService.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: src/Testing/WhatsAppFake.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappAccount\:\:\$phone_number_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Testing/WhatsAppWebhook.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$to\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Testing/WhatsAppWebhook.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$wa_message_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Testing/WhatsAppWebhook.php
+
+		-
+			message: '#^Access to an undefined property ESolution\\WhatsApp\\Models\\WhatsappMessage\:\:\$whatsapp_account_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Testing/WhatsAppWebhook.php

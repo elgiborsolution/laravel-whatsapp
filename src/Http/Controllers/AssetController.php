@@ -5,6 +5,7 @@ namespace ESolution\WhatsApp\Http\Controllers;
 use ESolution\WhatsApp\Models\WhatsappAccount;
 use ESolution\WhatsApp\Services\TechProvider\AssetService;
 use Illuminate\Http\Request;
+use ElgiborSolution\Support\Http\ApiResponse;
 use Illuminate\Routing\Controller;
 
 class AssetController extends Controller
@@ -16,7 +17,9 @@ class AssetController extends Controller
      */
     public function index(WhatsappAccount $account)
     {
-        return response()->json($this->service->listPhoneNumbers($account));
+        $data = $this->service->listPhoneNumbers($account);
+
+        return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
     }
 
     /**
@@ -25,7 +28,9 @@ class AssetController extends Controller
     public function show(WhatsappAccount $account, string $phoneNumberId)
     {
         abort_unless($account->ownsPhoneNumber($phoneNumberId), 404);
-        return response()->json($this->service->getPhoneNumber($account, $phoneNumberId));
+        $data = $this->service->getPhoneNumber($account, $phoneNumberId);
+
+        return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
     }
 
     /**
@@ -40,7 +45,7 @@ class AssetController extends Controller
 
         $success = $this->service->registerPhoneNumber($account, $phoneNumberId, $request->pin);
 
-        return response()->json(['success' => $success]);
+        return ApiResponse::enabled() ? ApiResponse::success(['success' => $success]) : response()->json(['success' => $success]);
     }
 
     /**
@@ -55,6 +60,6 @@ class AssetController extends Controller
 
         $success = $this->service->verifyPhoneNumber($account, $phoneNumberId, $request->code);
 
-        return response()->json(['success' => $success]);
+        return ApiResponse::enabled() ? ApiResponse::success(['success' => $success]) : response()->json(['success' => $success]);
     }
 }

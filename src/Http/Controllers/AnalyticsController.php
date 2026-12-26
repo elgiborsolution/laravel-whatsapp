@@ -5,6 +5,7 @@ namespace ESolution\WhatsApp\Http\Controllers;
 use ESolution\WhatsApp\Models\WhatsappAccount;
 use ESolution\WhatsApp\Services\TechProvider\AnalyticsService;
 use Illuminate\Http\Request;
+use ElgiborSolution\Support\Http\ApiResponse;
 use Illuminate\Routing\Controller;
 
 class AnalyticsController extends Controller
@@ -22,12 +23,14 @@ class AnalyticsController extends Controller
             'end' => 'nullable|string',
         ]);
 
-        return response()->json($this->service->getWabaAnalytics(
+        $data = $this->service->getWabaAnalytics(
             $account,
             $request->query('granularity', 'DAY'),
             $request->query('start'),
             $request->query('end')
-        ));
+        );
+
+        return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
     }
 
     /**
@@ -36,6 +39,8 @@ class AnalyticsController extends Controller
     public function phoneHealth(WhatsappAccount $account, string $phoneNumberId)
     {
         abort_unless($account->ownsPhoneNumber($phoneNumberId), 404);
-        return response()->json($this->service->getPhoneNumberHealth($account, $phoneNumberId));
+        $data = $this->service->getPhoneNumberHealth($account, $phoneNumberId);
+
+        return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
     }
 }

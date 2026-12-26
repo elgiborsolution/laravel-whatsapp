@@ -5,6 +5,7 @@ namespace ESolution\WhatsApp\Http\Controllers;
 use ESolution\WhatsApp\Models\WhatsappAccount;
 use ESolution\WhatsApp\Services\TechProvider\FlowsService;
 use Illuminate\Http\Request;
+use ElgiborSolution\Support\Http\ApiResponse;
 use Illuminate\Routing\Controller;
 
 class FlowsController extends Controller
@@ -16,7 +17,9 @@ class FlowsController extends Controller
      */
     public function index(WhatsappAccount $account)
     {
-        return response()->json($this->service->listFlows($account));
+        $data = $this->service->listFlows($account);
+
+        return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
     }
 
     /**
@@ -29,7 +32,9 @@ class FlowsController extends Controller
             'categories' => 'required|array',
         ]);
 
-        return response()->json($this->service->createFlow($account, $request->name, $request->categories));
+        $data = $this->service->createFlow($account, $request->name, $request->categories);
+
+        return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
     }
 
     /**
@@ -46,7 +51,7 @@ class FlowsController extends Controller
 
         $success = $this->service->updateFlowAsset($account, $flowId, $path);
 
-        return response()->json(['success' => $success]);
+        return ApiResponse::enabled() ? ApiResponse::success(['success' => $success]) : response()->json(['success' => $success]);
     }
 
     /**
@@ -57,6 +62,6 @@ class FlowsController extends Controller
         abort_unless($this->service->belongsToAccount($account, $flowId), 404);
         $success = $this->service->publishFlow($account, $flowId);
 
-        return response()->json(['success' => $success]);
+        return ApiResponse::enabled() ? ApiResponse::success(['success' => $success]) : response()->json(['success' => $success]);
     }
 }

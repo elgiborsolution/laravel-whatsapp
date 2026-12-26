@@ -6,6 +6,7 @@ use ESolution\WhatsApp\Facades\WhatsApp;
 use ESolution\WhatsApp\Models\WhatsappMessage;
 use ESolution\WhatsApp\Models\WhatsappToken;
 use ESolution\WhatsApp\Tests\TestCase;
+use ESolution\WhatsApp\Events\TokenVerified;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
@@ -67,7 +68,7 @@ class SecurityTest extends TestCase
         $this->postWebhook($this->inbound('628111', $token->plainToken, 'wamid.DUP'))->assertOk();
 
         $this->assertSame(1, WhatsappMessage::where('wa_message_id', 'wamid.DUP')->count());
-        Event::assertDispatchedTimes('whatsapp.token.verified', 1);
+        Event::assertDispatchedTimes(TokenVerified::class, 1);
     }
 
     // --- route auth / permissions -------------------------------------------

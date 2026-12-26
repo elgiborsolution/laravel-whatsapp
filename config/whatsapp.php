@@ -1,13 +1,18 @@
 <?php
 
-return [
-    // Management routes (send, broadcasts, templates, tokens, ...). Each route is
-    // additionally guarded by the permission listed under 'permissions'.
-    'routes_middleware' => ['api', 'auth:api'],
-    'routes_prefix' => 'whatsapp',
+use ElgiborSolution\Support\Config\LegacyConfig;
 
-    // Meta webhook routes: no auth, POST is verified by X-Hub-Signature-256.
-    'webhook_middleware' => ['api'],
+return [
+    'routes' => [
+        // false: the package registers no routes.
+        'enabled' => true,
+        'prefix' => 'whatsapp',
+        // Management routes (send, broadcasts, templates, tokens, ...). Each route is
+        // additionally guarded by the permission listed under 'permissions'.
+        'middleware' => ['api', 'auth:api'],
+        // Meta webhook routes: no auth; POST is always verified by X-Hub-Signature-256 (appended in code).
+        'webhook_middleware' => ['api'],
+    ],
 
     // Required. GET handshake is rejected while empty.
     'webhook_verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
@@ -47,9 +52,9 @@ return [
         'tokens_verify' => 'WhatsApp.Tokens.Verify',
     ],
 
-    // Account access: a user may use an account whose tenant_id equals this attribute of the
-    // authenticated user (dot notation allowed, e.g. 'company.id').
-    'tenant_attribute' => env('WHATSAPP_TENANT_ATTRIBUTE', 'tenant_id'),
+    // Account access: a user may use the accounts whose tenant_id equals the user's tenant, read by
+    // elgibor-solution/laravel-support's TenantResolver::forUser() (config/elgibor.php `tenancy.user_attribute`,
+    // env ELGIBOR_TENANT_USER_ATTRIBUTE, default 'tenant_id').
 
     'tokens' => [
         // Failed verification attempts per phone (messages carrying a code-like value
@@ -79,10 +84,12 @@ return [
 
     // Queue connection for all package jobs (null = the app's default connection).
     'queue_connection' => env('WHATSAPP_QUEUE_CONNECTION'),
-    // Queue name for all package jobs (null = the connection's default queue).
-    // Deprecated: when queue_connection is null and this names a connection in queue.connections,
-    // it is used as the connection (pre-2.2 behaviour). Set WHATSAPP_QUEUE_CONNECTION instead.
+    // Queue name for all package jobs (null = the connection's default queue). Only a queue name:
+    // set the connection with WHATSAPP_QUEUE_CONNECTION.
     'queue' => env('WHATSAPP_QUEUE', null),
 
     'base_url' => env('WHATSAPP_BASE_URL', 'https://graph.facebook.com/v23.0'),
+
+    // Removed env vars still set in .env (names only; checked at boot, survives config:cache).
+    'removed_env' => LegacyConfig::env(['WHATSAPP_TENANT_ATTRIBUTE']),
 ];

@@ -5,6 +5,7 @@ namespace ESolution\WhatsApp\Tests\Feature;
 use ESolution\WhatsApp\Tests\TestCase;
 use ESolution\WhatsApp\Facades\WhatsApp;
 use ESolution\WhatsApp\Models\WhatsappToken;
+use ESolution\WhatsApp\Events\TokenVerified;
 use Illuminate\Support\Facades\Event;
 
 class WebhookTest extends TestCase
@@ -48,7 +49,7 @@ class WebhookTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertNotNull($token->fresh()->verified_at);
-        Event::assertDispatched('whatsapp.token.verified');
+        Event::assertDispatched(TokenVerified::class);
     }
 
     public function test_webhook_verification_endpoint()

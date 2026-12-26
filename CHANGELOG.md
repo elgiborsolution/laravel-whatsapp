@@ -2,6 +2,30 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.0.0] - 2026-12-26
+
+### Breaking
+See [UPGRADE.md](UPGRADE.md).
+- Requires `elgibor-solution/laravel-support` ^1.0 and PHP ^8.3 (Laravel 12/13 unchanged).
+- Route config moves into `routes` (`enabled`, `prefix`, `middleware`, `webhook_middleware`); `routes_prefix`,
+  `routes_middleware`, `webhook_middleware` removed. Default URLs, middleware and route names unchanged.
+- The user's tenant comes from laravel-support's `TenantResolver::forUser()` (`ELGIBOR_TENANT_USER_ATTRIBUTE`);
+  `tenant_attribute` / `WHATSAPP_TENANT_ATTRIBUTE` and `WhatsappAccount::tenantOf()` removed.
+- Customized removed keys or a set `WHATSAPP_TENANT_ATTRIBUTE` throw `LegacyConfigException` (maintenance commands warn).
+- Class events replace string events: `Events\TokenVerified` (was `whatsapp.token.verified` /
+  `whatsapp.token.verified.{type}`), `Events\CallPermissionUpdated` (was `whatsapp.call_permission.updated`, array payload).
+- `WHATSAPP_QUEUE` is only a queue name: the pre-2.2 fallback that used it as the connection is removed.
+- Security: `per_page` on `GET /templates` and `GET /broadcasts` is capped at 100 (was unlimited) in both response modes;
+  the only change to the default (envelope off) responses.
+
+### Added
+- Optional response envelope (`ELGIBOR_RESPONSE_ENVELOPE=true`): `{status, message, data, errors}` (+`meta` on pages)
+  on management routes, errors rendered as the envelope. Off by default: responses byte-identical to 2.4 (golden tests).
+- `php artisan whatsapp:install {--force}`.
+- `WhatsAppWebhook::callPermissionReply()` test builder; `CallPermissionUpdated::$tenantId`.
+- `UPGRADE.md`; PHPStan level 5 (`composer analyse`) with baseline; README lint, dependabot, CODEOWNERS; CI on
+  PHP 8.3/8.4 × Laravel 12/13.
+
 ## [2.4.0] - 2026-12-26
 
 ### Added

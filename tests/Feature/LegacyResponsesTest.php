@@ -114,10 +114,13 @@ class LegacyResponsesTest extends TestCase
         $reason = Response::$statusTexts[$status];
 
         if ($status < 300) {
-            return isset($old['current_page'], $old['total'])
-                ? ['status' => 200, 'message' => 'OK', 'data' => $old['data'], 'errors' => null,
-                    'meta' => ['current_page' => $old['current_page'], 'per_page' => $old['per_page'], 'total' => $old['total'], 'last_page' => $old['last_page']]]
-                : ['status' => $status, 'message' => $reason, 'data' => $old, 'errors' => null];
+            return match (true) {
+                isset($old['current_page'], $old['total']) => ['status' => 200, 'message' => 'OK', 'data' => $old['data'], 'errors' => null,
+                    'meta' => ['current_page' => $old['current_page'], 'per_page' => $old['per_page'], 'total' => $old['total'], 'last_page' => $old['last_page']]],
+                // A bare message stays the message (template sync).
+                array_keys($old) === ['message'] => ['status' => $status, 'message' => $old['message'], 'data' => null, 'errors' => null],
+                default => ['status' => $status, 'message' => $reason, 'data' => $old, 'errors' => null],
+            };
         }
 
         $message = match (true) {
@@ -151,6 +154,7 @@ class LegacyResponsesTest extends TestCase
 
             return $r;
         };
+        $id = fn (TestResponse $r) => $r->json('data.id') ?? $r->json('id'); // both modes
 
         $account = WhatsappAccount::create(['name' => 'main', 'phone_number_id' => 'PN1', 'waba_id' => 'WABA1', 'access_token' => 't', 'is_default' => true, 'tenant_id' => 't1']);
         $broken = WhatsappAccount::create(['name' => 'broken', 'phone_number_id' => 'PN2', 'waba_id' => 'broken', 'access_token' => 't', 'tenant_id' => 't1']);
@@ -172,9 +176,9 @@ class LegacyResponsesTest extends TestCase
 
         // Templates
         $rec('template_store_422', $this->postJson('/whatsapp/templates', []));
-        $tpl = $rec('template_store_201', $this->postJson('/whatsapp/templates', [
+        $tpl = $id($rec('template_store_201', $this->postJson('/whatsapp/templates', [
             'name' => 'welcome', 'language' => 'id', 'category' => 'UTILITY', 'components' => [['type' => 'BODY', 'text' => 'Hi']],
-        ]))->json('id');
+        ])));
         $rec('templates_index_200', $this->getJson('/whatsapp/templates?per_page=10'));
         $rec('template_show_200', $this->getJson("/whatsapp/templates/{$tpl}"));
         $rec('template_show_404', $this->getJson('/whatsapp/templates/999'));
@@ -188,7 +192,7 @@ class LegacyResponsesTest extends TestCase
         $rec('message_send_404_foreign_account', $this->postJson('/whatsapp/messages/send', ['whatsapp_account_id' => $foreign->id, 'to' => '628111', 'type' => 'text', 'payload' => ['body' => 'x']]));
 
         // Broadcasts
-        $b = $rec('broadcast_store_200', $this->postJson('/whatsapp/broadcasts', ['name' => 'promo', 'type' => 'text', 'payload' => ['body' => 'x'], 'recipients' => ['628111', '628222']]))->json('id');
+        $b = $id($rec('broadcast_store_200', $this->postJson('/whatsapp/broadcasts', ['name' => 'promo', 'type' => 'text', 'payload' => ['body' => 'x'], 'recipients' => ['628111', '628222']])));
         $rec('broadcasts_index_200', $this->getJson('/whatsapp/broadcasts'));
         $rec('broadcast_schedule_422', $this->postJson("/whatsapp/broadcasts/{$b}/schedule", []));
         $rec('broadcast_schedule_200', $this->postJson("/whatsapp/broadcasts/{$b}/schedule", ['scheduled_at' => '2026-12-02 08:00:00']));

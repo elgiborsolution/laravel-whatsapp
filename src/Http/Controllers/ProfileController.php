@@ -5,6 +5,7 @@ namespace ESolution\WhatsApp\Http\Controllers;
 use ESolution\WhatsApp\Models\WhatsappAccount;
 use ESolution\WhatsApp\Services\TechProvider\ProfileService;
 use Illuminate\Http\Request;
+use ElgiborSolution\Support\Http\ApiResponse;
 use Illuminate\Routing\Controller;
 
 class ProfileController extends Controller
@@ -17,7 +18,9 @@ class ProfileController extends Controller
     public function show(WhatsappAccount $account, string $phoneNumberId)
     {
         abort_unless($account->ownsPhoneNumber($phoneNumberId), 404);
-        return response()->json($this->service->getProfile($account, $phoneNumberId));
+        $data = $this->service->getProfile($account, $phoneNumberId);
+
+        return ApiResponse::enabled() ? ApiResponse::success($data) : response()->json($data);
     }
 
     /**
@@ -38,6 +41,6 @@ class ProfileController extends Controller
 
         $success = $this->service->updateProfile($account, $phoneNumberId, $request->all());
 
-        return response()->json(['success' => $success]);
+        return ApiResponse::enabled() ? ApiResponse::success(['success' => $success]) : response()->json(['success' => $success]);
     }
 }

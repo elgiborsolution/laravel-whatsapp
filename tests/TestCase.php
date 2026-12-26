@@ -2,6 +2,7 @@
 
 namespace ESolution\WhatsApp\Tests;
 
+use ElgiborSolution\Support\SupportServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 use ESolution\WhatsApp\WhatsAppServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -47,6 +48,7 @@ abstract class TestCase extends Orchestra
     protected function getPackageProviders($app)
     {
         return [
+            SupportServiceProvider::class,
             WhatsAppServiceProvider::class,
         ];
     }

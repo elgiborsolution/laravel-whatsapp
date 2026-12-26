@@ -6,11 +6,12 @@ use ESolution\WhatsApp\Models\{WhatsappAccount, WhatsappMessage};
 use Illuminate\Support\Str;
 
 /**
- * Builds Meta WhatsApp webhook requests (POST <routes_prefix>/webhook) signed with
+ * Builds Meta WhatsApp webhook requests (POST <routes.prefix>/webhook) signed with
  * X-Hub-Signature-256 = sha256=HMAC-SHA256(raw body, whatsapp.app_secret), exactly as Meta does.
  *
  *   WhatsAppWebhook::delivered($message)->send($this)->assertOk();
- *   WhatsAppWebhook::inboundText('628123', 'OTP 123456', $account)->send($this);
+ *   WhatsAppWebhook::inboundText('628123', 'OTP 123456', $account)->send($this);   // TokenVerified when it matches
+ *   WhatsAppWebhook::callPermissionReply('628123', true, $account)->send($this);   // CallPermissionUpdated
  */
 class WhatsAppWebhook
 {
@@ -87,6 +88,16 @@ class WhatsAppWebhook
         ], $to instanceof WhatsappAccount ? $to->phone_number_id : $to);
     }
 
+    /** A reply to a call-permission request (interactive call_permission_reply); dispatches CallPermissionUpdated. */
+    public static function callPermissionReply(string $from, bool $accept = true, WhatsappAccount|string|null $to = null, ?int $expiresAt = null, string $source = 'user_action'): static
+    {
+        return static::inbound($from, ['type' => 'interactive', 'interactive' => ['type' => 'call_permission_reply', 'call_permission_reply' => array_filter([
+            'response' => $accept ? 'accept' : 'reject',
+            'expiration_timestamp' => $expiresAt === null ? null : (string) $expiresAt,
+            'response_source' => $source,
+        ], fn ($v) => $v !== null)]], $to);
+    }
+
     // ---- options ----------------------------------------------------------------------------
 
     /** Sign with this secret instead of config('whatsapp.app_secret') (e.g. a wrong one). */
@@ -136,7 +147,7 @@ class WhatsAppWebhook
             $headers['X-Hub-Signature-256'] = 'sha256=' . hash_hmac('sha256', $body, $this->secret ?? (string) config('whatsapp.app_secret'));
         }
 
-        return ['method' => 'POST', 'uri' => '/' . trim((string) config('whatsapp.routes_prefix', 'whatsapp'), '/') . '/webhook', 'body' => $body, 'headers' => $headers];
+        return ['method' => 'POST', 'uri' => '/' . trim((string) config('whatsapp.routes.prefix', 'whatsapp'), '/') . '/webhook', 'body' => $body, 'headers' => $headers];
     }
 
     /**

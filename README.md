@@ -12,25 +12,30 @@ Laravel package for integrating **Meta WhatsApp Business Cloud API**, providing:
 
 ---
 
-## 🚀 Installation
+## Installation
+
+Requires PHP 8.3+, Laravel 12 or 13 and `elgibor-solution/laravel-support` ^1.0 (installed as a dependency).
 
 1. Install:
 
 ```bash
-composer require elgibor-solution/laravel-whatsapp-meta:*
+composer require elgibor-solution/laravel-whatsapp-meta
 ```
 
-3. Publish config & run migrations:
+2. Publish the config (idempotent; `--force` overwrites) and run migrations:
 
 ```bash
-php artisan vendor:publish --tag=whatsapp-config
+php artisan whatsapp:install
 php artisan migrate
 ```
+
+`whatsapp:install` publishes `config/whatsapp.php` (tag `whatsapp-config`), lists the permissions to create and prints
+the next steps. It never migrates or edits `.env`.
 
 Migrations are loaded from the package automatically. Publish them (`--tag=whatsapp-migrations`) only if you
 want copies in your app.
 
-4. Add to **scheduler**:
+3. Add to **scheduler** and run a queue worker (sends are queued jobs):
 
 ```php
 // routes/console.php
@@ -39,7 +44,7 @@ $schedule->command('whatsapp:broadcast-run')->everyMinute();
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
 ### Single Account (via `.env`)
 
@@ -58,11 +63,12 @@ Other `config/whatsapp.php` keys:
 
 | Key | Default | Purpose |
 |---|---|---|
-| `routes_middleware` | `['api', 'auth:api']` | Middleware for all management routes |
-| `webhook_middleware` | `['api']` | Middleware for the webhook routes (signature check is always added to POST) |
+| `routes.enabled` | `true` | `false`: the package registers no routes |
+| `routes.prefix` | `whatsapp` | URI prefix of every route (required while enabled) |
+| `routes.middleware` | `['api', 'auth:api']` | Middleware for all management routes |
+| `routes.webhook_middleware` | `['api']` | Middleware for the webhook routes (signature check is always added to POST) |
 | `app_secret` | `WHATSAPP_APP_SECRET` | Verifies `X-Hub-Signature-256` on webhook POSTs; also the onboarding `client_secret` |
 | `permissions` | see below | Ability names checked with `can:` per route; rename to fit your app |
-| `tenant_attribute` | `WHATSAPP_TENANT_ATTRIBUTE` (`tenant_id`) | Attribute of the authenticated user matched against `whatsapp_accounts.tenant_id` (dot notation allowed) |
 | `tokens.max_attempts` | `5` | Failed verification attempts per phone before lockout |
 | `tokens.lockout_minutes` | `15` | Lockout / failure-counter window |
 | `queue_connection` | `WHATSAPP_QUEUE_CONNECTION` (`null`) | Queue connection for all package jobs; `null` = app default connection |
@@ -70,6 +76,30 @@ Other `config/whatsapp.php` keys:
 | `broadcast.max_retries` | `3` | Retries of a failed `SendBroadcastChunkJob` after the first attempt |
 | `broadcast.retry_delay_seconds` | `30` | Seconds between `SendBroadcastChunkJob` attempts |
 | `broadcast.stuck_after_minutes` | `30` | `whatsapp:broadcast-run` re-dispatches broadcast messages still `queued` this long (`WHATSAPP_BROADCAST_STUCK_AFTER_MINUTES`, `0` = off) |
+
+The user's tenant comes from `elgibor-solution/laravel-support` (`config/elgibor.php` `tenancy.user_attribute`, env
+`ELGIBOR_TENANT_USER_ATTRIBUTE`, default `tenant_id`, dot notation allowed).
+
+### Responses (`ELGIBOR_RESPONSE_ENVELOPE`)
+
+Off by default: every management route answers exactly as in 2.x (raw models, raw paginators, Graph API passthrough,
+`{"success": true}`, `{"queued": true, "message_id": 1}`, `{"message": "..."}` on 404, Laravel's default error bodies).
+The one change in both modes: `per_page` on `GET /templates` and `GET /broadcasts` is capped at 100.
+
+With `ELGIBOR_RESPONSE_ENVELOPE=true` (one switch for every Elgibor package in the app) management routes answer
+`{status, message, data, errors}`: the old body becomes `data`, pages put the items in `data` and the page info in
+`meta`, errors (401, 403, 404, 422, 500) are rendered as the envelope (`message` = `Not found.` for unknown ids,
+`Server error.` for 5xx unless `app.debug`):
+
+```json
+{"status": 200, "message": "OK", "data": {"queued": true, "message_id": 12}, "errors": null}
+{"status": 200, "message": "OK", "data": [{"id": 1, "name": "welcome"}], "errors": null,
+ "meta": {"current_page": 1, "per_page": 25, "total": 1, "last_page": 1}}
+{"status": 404, "message": "Token not found or expired", "data": null, "errors": null}
+```
+
+Graph API passthrough bodies are put in `data` unchanged. The Meta webhook (`GET`/`POST /webhook`) keeps Meta's
+format in both modes.
 
 ### Multi Account
 
@@ -84,7 +114,8 @@ If multiple accounts are needed:
 Each row in `whatsapp_accounts` belongs to a tenant (`tenant_id`, nullable string). Every authenticated
 route that uses an account checks that the user may use it, on top of the route permission:
 
-- A user may use an account whose `tenant_id` equals the user's `tenant_attribute` (default `$user->tenant_id`).
+- A user may use an account whose `tenant_id` equals the user's tenant (`TenantResolver::forUser()`, default
+  `$user->tenant_id`). The `X-Tenant` header is never used to pick or authorize an account.
 - An account with `tenant_id = null` (for example every account created before 2.1) can only be used by users
   holding `WhatsApp.Accounts.Manage` (`accounts_manage`). That permission never reaches another tenant's accounts.
 - Inaccessible accounts return `404`: `POST /messages/send` (including the default-account pick, which only
@@ -109,11 +140,11 @@ route that uses an account checks that the user may use it, on top of the route 
 
 ---
 
-## 📡 Routes & permissions
+## Permissions
 
 Machine-readable spec: [`docs/openapi.json`](docs/openapi.json) (OpenAPI 3.1, generated by `composer openapi`; each operation lists its required permission in `x-permission`; paths use the default prefix).
 
-All endpoints use the prefix `/whatsapp`. Management routes require `auth:api` plus the
+All endpoints use the prefix `/whatsapp` (`routes.prefix`). Management routes require `auth:api` plus the
 permission below (via `can:`). Names follow `Module.Resource.Action` and live in
 `config('whatsapp.permissions')`. With elgibor-solution/laravel-authentication v2 they resolve
 through role permissions automatically; otherwise define matching Gates.
@@ -244,35 +275,9 @@ $uuid = WhatsApp::createToken('08123456789', 'secure_claim', [], [
 
 ### 2. Handle Verification
 
-When the user sends a message containing the token (e.g., "Hi, here is my code: ABC-123"), the package fires an event.
+When the user sends a message containing the token (e.g., "Hi, here is my code: ABC-123"), the package fires `TokenVerified`.
 
-**Register Listeners:**
-
-```php
-// app/Providers/EventServiceProvider.php
-protected $listen = [
-    'whatsapp.token.verified' => [
-        \App\Listeners\LogVerification::class,
-    ],
-    /** OR type-specific listener **/
-    'whatsapp.token.verified.voucher' => [
-        \App\Listeners\ApplyDiscount::class,
-    ],
-];
-```
-
-**Listener Example:**
-
-```php
-public function handle($token)
-{
-    // $token is an instance of ESolution\WhatsApp\Models\WhatsappToken
-    $phone = $token->phone;
-    $metadata = $token->metadata; // ['discount' => '10%', ...]
-
-    // Perform your logic here
-}
-```
+Listen to `ESolution\WhatsApp\Events\TokenVerified` (see [Events](#events)).
 
 ---
 
@@ -406,19 +411,36 @@ Statuses are saved to:
 - `whatsapp_messages`
 - `whatsapp_broadcast_recipients`
 
-Call permission are broadcast through event:
-`whatsapp.call_permission.updated`
+Call-permission replies fire `CallPermissionUpdated` (see [Events](#events)).
 
-You need to create your own event listener and register it at EventServiceProvider
+---
 
-```bash
-// app/Providers/EventServiceProvider.php
-protected $listen = [
-  'whatsapp.call_permission.updated' => [
-    \App\Listeners\HandleCallPermissionUpdated::class,
-  ],
-];
+## Events
+
+Class events (`ESolution\WhatsApp\Events\`), dispatched synchronously (inside the webhook request or the `consumeToken()` call). Since 3.0
+there are no string events: `whatsapp.token.verified`, `whatsapp.token.verified.{type}`, `whatsapp.call_permission.updated`
+and `whatsapp.*` wildcard listeners no longer fire.
+
+| Event | When | Payload |
+|---|---|---|
+| `TokenVerified` | An inbound message (webhook) or `consumeToken()` / `POST /tokens/consume` verified a token | `public readonly WhatsappToken $token` (filter by `$event->token->type`, tenant in `$event->token->tenant_id`) |
+| `CallPermissionUpdated` | A contact answered a call-permission request (`interactive.call_permission_reply`) | `string $from`, `string $status` (`approved`/`declined`), `?CarbonInterface $expiresAt`, `?string $responseSource`, `?string $phoneNumberId`, `?string $contextMessageId`, `?string $templateName`, `array $raw` (the Meta message), `?string $tenantId` (receiving account's tenant) |
+
+```php
+use ESolution\WhatsApp\Events\{CallPermissionUpdated, TokenVerified};
+use Illuminate\Support\Facades\Event;
+
+Event::listen(function (TokenVerified $event) {
+    if ($event->token->type === 'voucher') {
+        // apply $event->token->metadata['discount'] ...
+    }
+});
+Event::listen(CallPermissionUpdated::class, HandleCallPermission::class);
 ```
+
+Queued listeners run without a request: wrap tenant-scoped work in
+`app(\ElgiborSolution\Support\Tenancy\TenantResolver::class)->runAs($event->tenantId, fn () => ...)`
+(`$event->token->tenant_id` for `TokenVerified`).
 
 ---
 
@@ -441,7 +463,7 @@ protected $listen = [
   `broadcast.stuck_after_minutes` (30) after their last update, at most once per threshold per message. If your queue backlog
   can exceed that, a duplicate job may be queued, but the claim above makes it a no-op; raise the threshold to avoid the noise.
 
-## 🧪 Testing your app
+## Testing
 
 `WhatsAppFake` fakes the Graph API over HTTP (only `whatsapp.base_url`), so the real service, jobs and status bookkeeping run;
 `WhatsAppWebhook` builds Meta-signed webhook requests; `WhatsappAccount::factory()` / `WhatsappMessage::factory()` create rows.
@@ -460,7 +482,8 @@ $this->assertSame('delivered', WhatsappMessage::first()->status);
 
 - Failures: `$fake->failNext('send', 401)` (Meta error body, code 190) or `failNext('send', new ConnectionException('timeout'))`.
 - Other assertions: `assertMessageNotSent`, `assertSentCount`, `assertNothingSent`, `assertMarkedRead`, `assertTemplateCreated`.
-- Webhooks: `sent|delivered|read|failed($message)`, `inboundText($from, $text, $account)`, `inbound($from, [...])`;
+- Webhooks: `sent|delivered|read|failed($message)`, `inboundText($from, $text, $account)`, `inbound($from, [...])`,
+  `callPermissionReply($from, $accept, $account)` (fires `CallPermissionUpdated`; use `Event::fake()` to assert events);
   `withSecret('wrong')` / `unsigned()` for rejection tests; `toRequest()` returns `[method, uri, body, headers]`.
 - Sends run in a queued job: use the `sync` queue in tests (or `Queue::fake()` and assert `SendMessageJob`).
 - Register your own `Http::fake` stubs for other Graph endpoints (media, flows, ...) before `WhatsAppFake::fake()`; the fake
@@ -478,7 +501,7 @@ $this->assertSame('delivered', WhatsappMessage::first()->status);
 
 ---
 
-## 🧪 Testing
+## Package development
 
 The package uses **Orchestra Testbench** for comprehensive testing.
 
@@ -502,51 +525,13 @@ Test coverage includes:
 
 ---
 
-## ⬆️ Upgrading
+## Upgrading
 
-### To 2.4
-
-- Only if your code dispatches `SendMessageJob` itself: the job now sends only messages in status `queued` or `retrying`
-  (it marks them `sending` first) and silently skips any other status. Set the message back to `queued` before
-  dispatching (e.g. to re-send a `failed` one). Otherwise nothing to change.
-- Keep `whatsapp:broadcast-run` scheduled every minute: it now also recovers stuck broadcast messages.
-
-### To 2.2
-
-- `WHATSAPP_QUEUE` is now the queue **name** for every package job, and the new `WHATSAPP_QUEUE_CONNECTION` picks
-  the connection. Before 2.2 `WHATSAPP_QUEUE` was the connection for message/broadcast jobs and the queue name
-  for `ForwardWebhookJob`.
-- Compatibility: if `WHATSAPP_QUEUE_CONNECTION` is unset and `WHATSAPP_QUEUE` names a connection in
-  `config/queue.php`, it is still used as the connection (deprecated, removed next major). Move the value to
-  `WHATSAPP_QUEUE_CONNECTION`. If it named something else (a queue), message and broadcast jobs now go to that
-  queue on the default connection instead of failing with an unknown connection.
-- In that compatibility case `ForwardWebhookJob` now also uses the connection (it used the value as a queue name).
-- `SendBroadcastChunkJob` now reads `broadcast.max_retries` (default 3 → 4 attempts, was 2) and
-  `broadcast.retry_delay_seconds` (default 30 s, unchanged).
-- Published config: nothing to add. Missing top-level keys are filled from the package config, so
-  `WHATSAPP_QUEUE_CONNECTION` is read even if your published `config/whatsapp.php` has no `queue_connection` key.
-
-### To 2.1
-
-- **Run the migrations** (adds `whatsapp_accounts.tenant_id`).
-- **Assign every existing account to a tenant**, e.g. `UPDATE whatsapp_accounts SET tenant_id = '…'`, or grant
-  `WhatsApp.Accounts.Manage` to the admins who should keep using unassigned accounts. Until then, existing accounts
-  return `404` to users without that permission. If your users keep their tenant somewhere other than `tenant_id`,
-  set `WHATSAPP_TENANT_ATTRIBUTE`.
-- Tokens created in PHP without `options['tenant_id']` stay tenant-less (any tenant's inbound code can verify them,
-  as before). Pass the tenant to scope them.
-- `{phoneNumberId}` routes now only accept the account's own `phone_number_id`.
-- Sync the new permission: `php artisan authentication:sync-permissions WhatsApp.Accounts.Manage`.
-- Messages whose provider send fails are no longer left `queued`: they become `retrying`, then `failed`.
-
-### To 2.0
-
-- **Set `WHATSAPP_APP_SECRET`.** Webhook POSTs without a valid `X-Hub-Signature-256` now get `401`. Set `WHATSAPP_WEBHOOK_VERIFY_TOKEN` too (the `change-me` default is gone).
-- **Management routes require auth + permissions.** Default middleware is `['api', 'auth:api']` and each route checks a permission (table above). Grant the permissions to roles, or relax `routes_middleware` / rename `permissions` in the published config. Re-publish or merge `config/whatsapp.php`.
-- **`POST /tokens` no longer returns the code** (201 with `id, phone, type, expires_at`). Generate tokens in PHP with `createToken()` and read `$token->plainToken` if you need to display the code.
-- **Tokens are stored hashed.** Tokens created before the upgrade can no longer be verified; they are short-lived, let them expire. `$token->token` now holds the hash and is hidden from serialization.
-- **Token matching is stricter**: messages with several code-like words don't verify, and every token now expires (`expires_in` <= 0 creates an already-expired token), and creating a token expires older open tokens for the same phone.
-- Requires PHP 8.2+ and Laravel 12 or 13.
+3.0 moves the route keys into `routes` (`routes_prefix` → `routes.prefix`, `routes_middleware` → `routes.middleware`,
+`webhook_middleware` → `routes.webhook_middleware`), reads the user's tenant from laravel-support
+(`ELGIBOR_TENANT_USER_ATTRIBUTE` instead of `WHATSAPP_TENANT_ATTRIBUTE`), replaces the string events with class events,
+makes `WHATSAPP_QUEUE` only a queue name, caps `per_page` at 100 and adds the optional response envelope. Customized
+removed keys throw `LegacyConfigException` until moved. Step-by-step guide for every major: [UPGRADE.md](UPGRADE.md).
 
 ---
 

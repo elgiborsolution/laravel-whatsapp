@@ -2,9 +2,11 @@
 
 namespace ESolution\WhatsApp;
 
+use ElgiborSolution\Support\Config\LegacyConfig;
 use Illuminate\Support\ServiceProvider;
 use ESolution\WhatsApp\Services\WhatsAppService;
 use ESolution\WhatsApp\Console\Commands\BroadcastRunCommand;
+use ESolution\WhatsApp\Console\Commands\InstallCommand;
 
 class WhatsAppServiceProvider extends ServiceProvider
 {
@@ -34,11 +36,15 @@ class WhatsAppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Pre-2.2 apps set WHATSAPP_QUEUE to a connection name; keep that working until the next major.
-        $queue = config('whatsapp.queue');
-        if (config('whatsapp.queue_connection') === null && is_string($queue) && is_array(config("queue.connections.$queue"))) {
-            config(['whatsapp.queue_connection' => $queue, 'whatsapp.queue' => null]);
-        }
+        // Removed in 3.0 (UPGRADE.md): customized values fail loudly; only maintenance commands warn.
+        LegacyConfig::assertAbsent('elgibor-solution/laravel-whatsapp-meta', 'whatsapp', [
+            'routes_prefix' => ['moved to routes.prefix', 'whatsapp'],
+            'routes_middleware' => ['moved to routes.middleware', ['api', 'auth:api']],
+            'webhook_middleware' => ['moved to routes.webhook_middleware', ['api']],
+            'tenant_attribute' => ['set ELGIBOR_TENANT_USER_ATTRIBUTE (config elgibor.tenancy.user_attribute) instead', 'tenant_id'],
+        ], [
+            'WHATSAPP_TENANT_ATTRIBUTE' => 'renamed to ELGIBOR_TENANT_USER_ATTRIBUTE (laravel-support tenancy)',
+        ]);
 
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
         $this->publishes([__DIR__ . '/../config/whatsapp.php' => config_path('whatsapp.php')], 'whatsapp-config');
@@ -47,7 +53,7 @@ class WhatsAppServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__ . '/routes.php');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([BroadcastRunCommand::class]);
+            $this->commands([BroadcastRunCommand::class, InstallCommand::class]);
         }
     }
 }

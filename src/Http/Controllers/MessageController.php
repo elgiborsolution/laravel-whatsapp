@@ -3,6 +3,7 @@
 namespace ESolution\WhatsApp\Http\Controllers;
 
 use Illuminate\Http\Request;
+use ElgiborSolution\Support\Http\ApiResponse;
 use Illuminate\Routing\Controller;
 use ESolution\WhatsApp\Models\{WhatsappAccount, WhatsappMessage};
 use ESolution\WhatsApp\Jobs\SendMessageJob;
@@ -31,6 +32,6 @@ class MessageController extends Controller
 
         dispatch((new SendMessageJob($msg->id))->onConnection(config('whatsapp.queue_connection'))->onQueue(config('whatsapp.queue')));
 
-        return response()->json(['queued' => true, 'message_id' => $msg->id]);
+        return ApiResponse::enabled() ? ApiResponse::success(['queued' => true, 'message_id' => $msg->id]) : response()->json(['queued' => true, 'message_id' => $msg->id]);
     }
 }
