@@ -1,0 +1,154 @@
+# elgibor-solution/laravel-whatsapp-meta
+
+Laravel package for the Meta WhatsApp Business Cloud API: send messages, templates, broadcasts, multi-account with tenant scoping, signed webhooks, inbound OTP/voucher tokens and Tech Provider endpoints.
+
+## Install
+
+```bash
+composer require elgibor-solution/laravel-whatsapp-meta
+php artisan vendor:publish --tag=whatsapp-config       # optional, config/whatsapp.php
+php artisan migrate
+```
+
+- Migrations are **auto-loaded** (`loadMigrationsFrom`); `--tag=whatsapp-migrations` only copies them if you want to own them.
+- Required env: `WHATSAPP_APP_SECRET` (webhook POSTs get 401 while empty), `WHATSAPP_WEBHOOK_VERIFY_TOKEN`
+  (GET handshake 403 while empty). `WHATSAPP_APP_ID` only for onboarding. Single-account mode:
+  `WHATSAPP_SINGLE_ACCOUNT=true`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_WABA_ID`.
+- Schedule `whatsapp:broadcast-run` every minute; run a queue worker (sends are queued).
+- Provider `ESolution\WhatsApp\WhatsAppServiceProvider` and alias `WhatsApp` are auto-discovered.
+
+## Public API
+
+- Facade `ESolution\WhatsApp\Facades\WhatsApp` → `ESolution\WhatsApp\Services\WhatsAppService` (singleton). Graph calls
+  return the decoded JSON array and throw `RuntimeException` on a non-2xx response (30 s timeout, `base_url` default `https://graph.facebook.com/v23.0`):
+  - `sendText(WhatsappAccount $acc, string $to, string $text, ?bool $previewUrl = null): array`
+  - `sendTemplate($acc, string $to, string $templateName, string $lang = 'id_ID', array $components = []): array`
+  - `sendMedia($acc, $to, string $mediaType, array $mediaPayload)`, `sendLocation($acc, $to, float $lat, float $lng, ?string $name = null, ?string $address = null)`,
+    `sendInteractive($acc, $to, array $interactive)`, `sendReaction($acc, $to, string $messageId, string $emoji)`, `markAsRead($acc, string $messageId)`, `sendRaw($acc, array $body)`
+  - `listTemplates($acc, int $limit = 100, ?string $after = null)`, `createTemplate($acc, array $data)`, `getTemplate($acc, string $templateId)`, `deleteTemplate($acc, string $name, string $language): bool`
+  - `createToken(string $phone, string $type = 'otp', array $metadata = [], array $options = []): WhatsappToken`
+    (options: `expires_in` minutes (10), `length`, `format` alphanumeric|numeric|uuid, `tenant_id`; plain code only on `$token->plainToken`)
+  - `consumeToken(string $phone, string $text, ?string $tenantId = null): ?WhatsappToken`
+- Models (`ESolution\WhatsApp\Models\`): `WhatsappAccount` (`resolve(?int $id)` unchecked, `resolveFor(?Authenticatable $user, ?int $id)`
+  tenant-checked, scope `accessibleBy($user)`, `ownsPhoneNumber()`, `tenantOf($user)`), `WhatsappTemplate` and `WhatsappBroadcast`
+  (scope `accessibleBy($user)` via their account), `WhatsappBroadcastRecipient`, `WhatsappMessage`, `WhatsappToken`.
+- Tech Provider services (`ESolution\WhatsApp\Services\TechProvider\`, singletons): `AssetService`, `FlowsService`, `MediaService`,
+  `OnboardingService`, `ProfileService`, `AnalyticsService`.
+- Jobs: `SendMessageJob` (tries 3, backoff 30 s; failed attempt → `retrying`, last → `failed` with `error_*`),
+  `SendBroadcastChunkJob` (tries 2), `ForwardWebhookJob` (tries 3, 30 s timeout).
+- Command: `whatsapp:broadcast-run {--id=}` enqueues due `scheduled`/`running` broadcasts in chunks.
+- Phone numbers are normalized: non-digits stripped, leading `0` → `62`.
+
+Routes (prefix `routes_prefix`, default `whatsapp`; management routes use `routes_middleware` + `can:<ability>`):
+
+| Method | Path | Ability | Purpose |
+|---|---|---|---|
+| GET | `/webhook` | none (verify token) | Meta subscription handshake |
+| POST | `/webhook` | none (`X-Hub-Signature-256`) | Meta statuses + inbound messages |
+| GET | `/templates`, `/templates/{id}` | `WhatsApp.Templates.View` | List / show |
+| POST | `/templates` | `WhatsApp.Templates.Create` | Create |
+| PUT | `/templates/{id}` | `WhatsApp.Templates.Edit` | Update |
+| DELETE | `/templates/{id}` | `WhatsApp.Templates.Delete` | Delete |
+| POST | `/templates/{id}/sync` | `WhatsApp.Templates.Sync` | Pull from Meta |
+| POST | `/messages/send` | `WhatsApp.Messages.Send` | Queue a message |
+| GET | `/broadcasts` | `WhatsApp.Broadcasts.View` | List |
+| POST | `/broadcasts` | `WhatsApp.Broadcasts.Create` | Create |
+| POST | `/broadcasts/{id}/schedule\|pause\|resume` | `WhatsApp.Broadcasts.Send` | Control dispatch |
+| GET | `/accounts/{account}/phone-numbers[/{phoneNumberId}]` | `WhatsApp.PhoneNumbers.View` | Read numbers |
+| POST | `/accounts/{account}/phone-numbers/{phoneNumberId}/register\|verify` | `WhatsApp.PhoneNumbers.Edit` | Register / verify |
+| GET | `/accounts/{account}/flows` | `WhatsApp.Flows.View` | List flows |
+| POST | `/accounts/{account}/flows` | `WhatsApp.Flows.Create` | Create flow |
+| POST | `/accounts/{account}/flows/{flowId}/assets` | `WhatsApp.Flows.Edit` | Upload flow JSON |
+| POST | `/accounts/{account}/flows/{flowId}/publish` | `WhatsApp.Flows.Publish` | Publish flow |
+| POST | `/accounts/{account}/media` | `WhatsApp.Media.Create` | Upload media |
+| GET | `/accounts/{account}/media/{mediaId}` | `WhatsApp.Media.View` | Media metadata |
+| DELETE | `/accounts/{account}/media/{mediaId}` | `WhatsApp.Media.Delete` | Delete media |
+| POST | `/onboarding/exchange-token\|debug-token` | `WhatsApp.Accounts.Onboard` | Embedded signup |
+| GET / POST | `/accounts/{account}/profile/{phoneNumberId}` | `WhatsApp.Profiles.View` / `.Edit` | Business profile |
+| GET | `/accounts/{account}/analytics`, `/accounts/{account}/phone-numbers/{phoneNumberId}/health` | `WhatsApp.Analytics.View` | Metrics / quality |
+| POST | `/tokens` | `WhatsApp.Tokens.Create` | Create inbound token (code not returned) |
+| POST | `/tokens/consume` | `WhatsApp.Tokens.Verify` | Verify a code from text |
+
+`{account}` binds only accounts the user may use (404 otherwise). `WhatsApp.Accounts.Manage` is checked by
+`WhatsappAccount::accessibleBy()` (no route of its own): it allows accounts with `tenant_id = null`.
+
+## Config (`config/whatsapp.php`)
+
+| Key | Meaning |
+|---|---|
+| `routes_middleware` | Management route middleware, default `['api', 'auth:api']`. |
+| `routes_prefix` | Route prefix (default `whatsapp`). |
+| `webhook_middleware` | Webhook middleware, default `['api']` (signature check always added to POST). |
+| `webhook_verify_token` | Expected `hub_verify_token` for the GET handshake. |
+| `app_secret` | Meta App Secret: webhook HMAC key and onboarding `client_secret`. |
+| `client_id` | Meta App id for onboarding. |
+| `permissions` | Route key → ability map (25 entries, below). |
+| `tenant_attribute` | User attribute (dot notation) matched to `whatsapp_accounts.tenant_id` (default `tenant_id`). |
+| `tokens.max_attempts`, `tokens.lockout_minutes` | Failed code attempts per phone before lockout (5) and window (15 min). |
+| `single_account.*` | `.env`-defined account (`enabled`, `name`, `phone_number_id`, `access_token`, `waba_id`). |
+| `broadcast.chunk_size`, `broadcast.rate_per_min` | Defaults for new broadcasts (100, 60). `broadcast.max_retries` / `retry_delay_seconds` are not read by the code. |
+| `queue` | Queue **connection** for `SendMessageJob`/`SendBroadcastChunkJob`; used as queue **name** for `ForwardWebhookJob`. |
+| `base_url` | Graph API base URL (default `https://graph.facebook.com/v23.0`). |
+
+## Permissions
+
+`WhatsApp.Templates.View`, `WhatsApp.Templates.Create`, `WhatsApp.Templates.Edit`, `WhatsApp.Templates.Delete`,
+`WhatsApp.Templates.Sync`, `WhatsApp.Messages.Send`, `WhatsApp.Broadcasts.View`, `WhatsApp.Broadcasts.Create`,
+`WhatsApp.Broadcasts.Send`, `WhatsApp.PhoneNumbers.View`, `WhatsApp.PhoneNumbers.Edit`, `WhatsApp.Flows.View`,
+`WhatsApp.Flows.Create`, `WhatsApp.Flows.Edit`, `WhatsApp.Flows.Publish`, `WhatsApp.Media.View`, `WhatsApp.Media.Create`,
+`WhatsApp.Media.Delete`, `WhatsApp.Accounts.Onboard`, `WhatsApp.Accounts.Manage`, `WhatsApp.Profiles.View`,
+`WhatsApp.Profiles.Edit`, `WhatsApp.Analytics.View`, `WhatsApp.Tokens.Create`, `WhatsApp.Tokens.Verify`.
+Names come from `config('whatsapp.permissions')`; README has the `authentication:sync-permissions` command.
+
+## Events
+
+String events (register listeners by name):
+- `whatsapp.token.verified` and `whatsapp.token.verified.{type}`: payload `WhatsappToken $token` (`phone`, `type`,
+  `metadata`, `tenant_id`). Fired once when `consumeToken()` matches (from `POST /tokens/consume` or an inbound
+  webhook text message); the token is marked verified atomically first.
+- `whatsapp.call_permission.updated`: payload array `from`, `status` (approved|declined), `expires_at` (Carbon|null),
+  `response_source`, `raw`, `phone_number_id`, `context_message_id`, `template_name`. Fired for inbound
+  `interactive.type = call_permission_reply` messages.
+
+Webhook `POST /webhook`: `X-Hub-Signature-256` (HMAC-SHA256 of the raw body with `app_secret`, `hash_equals`) is verified
+before anything else; 401 otherwise. Statuses update `whatsapp_messages` and `whatsapp_broadcast_recipients` without
+downgrading (sent < delivered < read; `failed` always applies; timestamps first-write-wins). Inbound messages are
+stored once per Meta message id (check-then-insert, not a unique index). If the receiving account has
+`webhook_forward_url`, the raw payload is forwarded by a queued `ForwardWebhookJob`.
+
+## Testing in apps
+
+No fake yet. Use `Queue::fake()` to assert `SendMessageJob` / `SendBroadcastChunkJob` dispatch, `Http::fake` for
+`graph.facebook.com` when calling the service directly, and `Event::fake(['whatsapp.token.verified'])` for tokens:
+
+```php
+Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.1']]], 200)]);
+WhatsApp::sendText(WhatsappAccount::resolve(), '08123456789', 'hi');
+```
+
+Sign webhook test payloads like Meta: header `X-Hub-Signature-256: sha256=` . `hash_hmac('sha256', $rawBody, $appSecret)`
+(see `postWebhook()` in `tests/TestCase.php`).
+
+## Invariants (do not break)
+
+- Webhook signature is verified before any side effect; empty `app_secret` / verify token fails closed.
+- Management routes stay authenticated + `can:`-guarded by default; ability names only from `config('whatsapp.permissions')`.
+- Account access: every authenticated use of an account goes through `resolveFor` / `accessibleBy` / route binding;
+  path ids (`phoneNumberId`, `mediaId`, `flowId`) are tied to the account; inaccessible → 404. `Accounts.Manage` never
+  crosses tenants.
+- Inbound tokens: CSPRNG, stored as HMAC only, `hash_equals`, always expire, single use, one open token per
+  phone+tenant, attempt-limited; the HTTP API never returns the code.
+- Webhooks are idempotent: no status downgrade, no duplicate inbound rows.
+- `access_token` is hidden from serialization; never log tokens or secrets.
+- Permissions are 3-segment `Module.Resource.Action`.
+- Released migrations are immutable: add a new migration for schema changes.
+
+## Working on this repo
+
+- `composer install`, then `composer test` (PHPUnit + Orchestra Testbench),
+  `composer validate --strict`, `composer audit`.
+- Tests: `tests/Feature` (webhooks, security, account access, tech provider API), `tests/Unit`, `tests/Integration`;
+  base `tests/TestCase.php` (acts as an all-abilities user by default).
+- CI (`.github/workflows/ci.yml`): PHP 8.3 / Laravel 12 and PHP 8.4 / Laravel 13; validate, audit, test.
+- Versioning: SemVer, tags without prefix (`2.1.0`). CHANGELOG.md entry for every change; breaking → next major +
+  README "Upgrading" note.
