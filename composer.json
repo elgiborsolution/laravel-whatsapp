@@ -27,9 +27,10 @@
         "illuminate/database": "^12.0|^13.0"
     },
     "require-dev": {
-        "phpunit/phpunit": "^11.0|^12.0",
+        "dedoc/scramble": "0.13.55",
+        "mockery/mockery": "^1.6",
         "orchestra/testbench": "^10.0|^11.0",
-        "mockery/mockery": "^1.6"
+        "phpunit/phpunit": "^11.0|^12.0"
     },
     "autoload-dev": {
         "psr-4": {
@@ -37,7 +38,13 @@
         }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit",
+        "openapi": "php tools/openapi.php",
+        "openapi:check": "php tools/openapi.php --check"
+    },
+    "scripts-descriptions": {
+        "openapi": "Regenerate docs/openapi.json",
+        "openapi:check": "Fail if docs/openapi.json is out of date"
     },
     "config": {
         "sort-packages": true

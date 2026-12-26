@@ -2,12 +2,15 @@
 
 namespace ESolution\WhatsApp\Http\Controllers;
 
+use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use ESolution\WhatsApp\Models\{WhatsappBroadcast, WhatsappBroadcastRecipient, WhatsappAccount};
 
 class BroadcastController extends Controller
 {
+    /** List broadcasts the user can access (paginated). */
+    #[QueryParameter('status', 'Only broadcasts with this status (draft, scheduled, paused, ...).', type: 'string')]
     public function index(Request $r)
     {
         return WhatsappBroadcast::accessibleBy($r->user())
@@ -15,6 +18,11 @@ class BroadcastController extends Controller
             ->paginate($r->get('per_page', 25));
     }
 
+    /**
+     * Create a draft broadcast with its recipients.
+     *
+     * `recipients` is a list of phone numbers; schedule it to start sending.
+     */
     public function store(Request $r)
     {
         $data = $r->validate([
@@ -56,6 +64,7 @@ class BroadcastController extends Controller
         return response()->json(['id'=>$b->id,'created'=>true]);
     }
 
+    /** Schedule a broadcast; `whatsapp:broadcast-run` sends it from `scheduled_at`. */
     public function schedule($id, Request $r)
     {
         $b = WhatsappBroadcast::accessibleBy($r->user())->findOrFail($id);
@@ -66,11 +75,13 @@ class BroadcastController extends Controller
         return response()->json(['scheduled'=>true]);
     }
 
+    /** Pause a broadcast. */
     public function pause($id, Request $r) {
         $b = WhatsappBroadcast::accessibleBy($r->user())->findOrFail($id);
         $b->status = 'paused'; $b->save();
         return ['paused'=>true];
     }
+    /** Resume a paused broadcast (status back to `scheduled`). */
     public function resume($id, Request $r) {
         $b = WhatsappBroadcast::accessibleBy($r->user())->findOrFail($id);
         $b->status = 'scheduled'; $b->save();

@@ -9,6 +9,7 @@ use ESolution\WhatsApp\Jobs\SendMessageJob;
 
 class MessageController extends Controller
 {
+    /** Queue a WhatsApp message for sending (SendMessageJob). */
     public function send(Request $r)
     {
         $data = $r->validate([

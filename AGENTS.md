@@ -39,7 +39,8 @@ php artisan migrate
 - Command: `whatsapp:broadcast-run {--id=}` enqueues due `scheduled`/`running` broadcasts in chunks.
 - Phone numbers are normalized: non-digits stripped, leading `0` → `62`.
 
-Routes (prefix `routes_prefix`, default `whatsapp`; management routes use `routes_middleware` + `can:<ability>`):
+Routes (prefix `routes_prefix`, default `whatsapp`; management routes use `routes_middleware` + `can:<ability>`).
+Full request/response schemas: `docs/openapi.json` (OpenAPI 3.1).
 
 | Method | Path | Ability | Purpose |
 |---|---|---|---|
@@ -149,8 +150,9 @@ Sign webhook test payloads like Meta: header `X-Hub-Signature-256: sha256=` . `h
 
 - `composer install`, then `composer test` (PHPUnit + Orchestra Testbench),
   `composer validate --strict`, `composer audit`.
+- `composer openapi` regenerates `docs/openapi.json` (dedoc/scramble via Testbench, `tools/openapi.php`); `composer openapi:check` fails if it is stale (CI, PHP 8.4/Laravel 13 cell). Rerun after changing routes, controllers, validation rules or models.
 - Tests: `tests/Feature` (webhooks, security, account access, tech provider API), `tests/Unit`, `tests/Integration`;
   base `tests/TestCase.php` (acts as an all-abilities user by default).
-- CI (`.github/workflows/ci.yml`): PHP 8.3 / Laravel 12 and PHP 8.4 / Laravel 13; validate, audit, test.
+- CI (`.github/workflows/ci.yml`): PHP 8.3 / Laravel 12 and PHP 8.4 / Laravel 13; validate, audit, test, openapi:check (8.4/13 only).
 - Versioning: SemVer, tags without prefix (`2.1.0`). CHANGELOG.md entry for every change; breaking → next major +
   README "Upgrading" note.

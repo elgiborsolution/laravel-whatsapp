@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0] - 2026-12-26
+
+### Added
+- `docs/openapi.json`: OpenAPI 3.1 spec of every route (request/response schemas, `x-permission` per operation,
+  `X-Hub-Signature-256` header on the webhook), generated with dedoc/scramble (dev dependency, pinned).
+- `composer openapi` (regenerate) and `composer openapi:check` (fails when stale; runs in CI).
+- Scramble attributes and PHPDoc summaries on controllers for parameters the generator cannot infer
+  (attributes are inert at runtime).
+
+### Removed
+- `whatsapp-api.postman_collection.json`: replaced by `docs/openapi.json` (importable into Postman).
+
 ## [2.2.0] - 2026-12-26
 
 ### Added

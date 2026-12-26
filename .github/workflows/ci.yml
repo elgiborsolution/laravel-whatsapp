@@ -31,3 +31,5 @@ jobs:
       - run: composer validate --strict
       - run: composer audit
       - run: composer test
+      - if: matrix.laravel == '13'
+        run: composer openapi:check
