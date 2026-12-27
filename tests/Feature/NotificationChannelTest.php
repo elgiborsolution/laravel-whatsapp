@@ -228,6 +228,18 @@ class NotificationChannelTest extends TestCase
         $this->assertSame(['sent', null], [MessageRecord::sole()->status, MessageRecord::sole()->whatsapp_account_id]);
     }
 
+    /** `.env` single account is used for any tenant, as resolveFor() does. */
+    public function test_env_single_account_mode_sends_for_a_tenant_notifiable(): void
+    {
+        config(['whatsapp.single_account' => ['enabled' => true, 'name' => 'env', 'phone_number_id' => 'PN-ENV', 'access_token' => 'tok', 'waba_id' => null]]);
+        $fake = WhatsAppFake::fake();
+
+        NotificationFacade::send(new WaUser(['id' => 9, 'tenant_id' => 't1', 'phone' => '081234567890']), new OrderShipped());
+
+        $fake->assertSentCount(1)->assertNotificationSent(OrderShipped::class, '6281234567890');
+        $this->assertSame(['sent', null], [MessageRecord::sole()->status, MessageRecord::sole()->whatsapp_account_id]);
+    }
+
     public function test_array_route_sends_to_each_valid_number(): void
     {
         $fake = WhatsAppFake::fake();

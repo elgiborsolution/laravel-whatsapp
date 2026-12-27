@@ -483,17 +483,18 @@ Notification::route('whatsapp', '0812-3456-7890')->notify(new InvoiceIssued());
 - **Numbers** are normalized to E.164 and validated. Spaces, dashes, dots and parentheses are allowed. **Foreign numbers
   need `+` or `00`**; anything else is a national number of `whatsapp.notifications.default_country_code`
   (`WHATSAPP_DEFAULT_COUNTRY_CODE`, default `62`): `0812…` and `812…` become `+62812…`, a number already starting with
-  `62` keeps it, and a trunk `0` after the code is dropped (`620812…`, `+62 (0)812…`). Indonesian numbers need at least
+  `62` keeps it, and a trunk `0` after `62` is dropped (`620812…`, `+62 (0)812…`; other codes keep it, e.g. `+39 06…`). Indonesian numbers need at least
   9 digits after `62`; E.164 allows 8 to 15 digits. Anything else is not sent. A notifiable without a number is skipped;
-  an array route sends to each number (an invalid one is reported, the others are sent).
+  an array route sends to each number (an invalid one is reported, the others are sent). Retrying an array route
+  (e.g. a queued notification after a transient failure) can resend to numbers that already succeeded.
 - **Same sender as the HTTP API**: each number gets a `whatsapp_messages` row and `SendMessageJob` runs for it, so it is
   logged, its status follows Meta's webhooks (`sent` → `delivered` → `read` / `failed`) and errors land in
   `error_code` / `error_title`. The channel returns that row (a list for an array route) as `NotificationSent::$response`.
 - **Tenant and account**: the tenant is `WhatsAppMessage->tenant($key)`, else `TenantResolver::current()`, else the
-  notifiable's own tenant when it is a user (`forUser()`). With a tenant, the message is sent from that tenant's default
+  notifiable's own tenant when it is a user (`forUser()`). When the `.env` single account is enabled it is the
+  default for every tenant (as in the HTTP API). Otherwise, with a tenant, the message is sent from that tenant's default
   account, or from `->account($id)` only if that account belongs to the tenant. Without any tenant (e.g. a queued
-  notification in a worker that sets neither), only the `.env` single account or an unowned (`tenant_id` null) account is
-  used, and `->account($id)` must be unowned. A tenant's account is never used for another tenant or for no tenant.
+  notification in a worker that sets neither), only an unowned (`tenant_id` null) account is used, and `->account($id)` must be unowned. A tenant's account is never used for another tenant or for no tenant.
   In multi-tenant apps set `->tenant($key)` in `toWhatsApp()` (or wrap the dispatch in `runAs()` and pass the tenant on).
 - **Failures** dispatch `Illuminate\Notifications\Events\NotificationFailed` (channel `whatsapp`) with `data['code']` and
   `data['transient']` (plus `data['message_id']` / `data['exception']` once a row exists):

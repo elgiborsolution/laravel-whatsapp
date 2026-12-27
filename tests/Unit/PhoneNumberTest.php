@@ -29,6 +29,8 @@ class PhoneNumberTest extends TestCase
             'too few after cc' => ['+62812345', null],
             '00 prefix' => ['0065 9123 4567', '+6591234567'],
             'other default cc' => ['0912345678', '+60912345678', '60'],
+            'italy keeps 0 after cc' => ['+39 06 1234 5678', '+390612345678'],
+            'italy keeps 0 with cc 39 default' => ['+39 06 1234 5678', '+390612345678', '39'],
             'letters' => ['0812abc', null],
             'empty' => ['', null],
             'too short' => ['0812', null],

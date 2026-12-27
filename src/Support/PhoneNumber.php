@@ -8,6 +8,9 @@ final class PhoneNumber
     /** Minimum national (after the country code) digits per default country code. */
     private const MIN_NATIONAL = ['62' => 9];
 
+    /** Country codes whose numbers drop a national trunk 0 after the code (Italy etc. keep it). */
+    private const TRUNK_PREFIX = ['62'];
+
     /**
      * Foreign numbers need '+' or '00'. Without them a number is national for $defaultCountryCode: '0812…' and
      * '812…' give '+62812…'; one that already starts with the code ('62812…', '620812…') keeps it. A trunk 0
@@ -33,7 +36,7 @@ final class PhoneNumber
             $digits = $cc.$digits;
         }
 
-        if (str_starts_with($digits, $cc.'0')) {
+        if (in_array($cc, self::TRUNK_PREFIX, true) && str_starts_with($digits, $cc.'0')) {
             $digits = $cc.substr($digits, strlen($cc) + 1); // trunk prefix after the country code
         }
         if (str_starts_with($digits, $cc) && strlen($digits) - strlen($cc) < (self::MIN_NATIONAL[$cc] ?? 0)) {

@@ -12,10 +12,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   work as for the HTTP API. Delivery is at-least-once (a timeout can produce a duplicate).
 - Numbers are normalized to E.164 and validated (`Support\PhoneNumber::e164()`; config
   `notifications.default_country_code` / `WHATSAPP_DEFAULT_COUNTRY_CODE`, default `62`). Without `+`/`00` a number is
-  national (`812…`, `0812…`, `620812…` all become `+62812…`); foreign numbers need `+`. Invalid numbers are not sent.
+  national (`812…`, `0812…`, `620812…` all become `+62812…`; a trunk `0` after a non-`62` code is kept); foreign numbers need `+`. Invalid numbers are not sent.
 - Tenant-safe account choice: tenant = `WhatsAppMessage->tenant()`, else `TenantResolver::current()`, else the
-  notifiable user's tenant; with a tenant only its own accounts, without one only the `.env` single account or unowned
-  accounts. A queued notification in a worker never falls back to another tenant's account.
+  notifiable user's tenant; the `.env` single account when enabled (any tenant), else with a tenant only its own
+  accounts, without one only unowned accounts. A queued notification in a worker never falls back to another tenant's account.
 - Failures dispatch `NotificationFailed` with `data.code` and `data.transient`. Permanent (not thrown):
   `WHATSAPP_INVALID_NUMBER`, `WHATSAPP_NO_ACCOUNT`, `WHATSAPP_INVALID_MESSAGE`, Meta request rejections. Transient
   (row `failed`, rethrown for the queue retry): HTTP 5xx/429/401/403, timeouts, and Meta throttling/temporary/token
