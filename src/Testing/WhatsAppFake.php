@@ -3,6 +3,11 @@
 namespace ESolution\WhatsApp\Testing;
 
 use Closure;
+use ESolution\WhatsApp\Models\WhatsappMessage;
+use ESolution\WhatsApp\Notifications\WhatsAppChannel;
+use Illuminate\Notifications\Events\NotificationFailed;
+use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Support\Facades\Event;
 use ESolution\WhatsApp\Services\WhatsAppService;
 use ESolution\WhatsApp\Traits\NormalizesPhoneNumbers;
 use Illuminate\Http\Client\Request;
@@ -30,6 +35,12 @@ class WhatsAppFake
     /** @var array<string, list<array{0: int|Throwable, 1: ?array}>> */
     protected array $failures = [];
 
+    /** @var list<array{notification: object, notifiable: object, to: string, record: mixed}> sends of the `whatsapp` notification channel */
+    protected array $notifications = [];
+
+    /** @var list<array{notification: object, notifiable: object, data: array}> */
+    protected array $failedNotifications = [];
+
     final public function __construct(protected array $overrides = [])
     {
         $this->base = rtrim((string) config('whatsapp.base_url'), '/');
@@ -52,6 +63,25 @@ class WhatsAppFake
 
         $fake = new static($overrides);
         Http::fake([$fake->base . '/*' => fn (Request $r) => $fake->respond($r)]);
+
+        // Record the `whatsapp` notification channel (by name or class) from Laravel's notification events.
+        $ours = fn (string $channel) => in_array($channel, [WhatsAppChannel::NAME, WhatsAppChannel::class], true);
+        Event::listen(NotificationSent::class, function (NotificationSent $e) use ($fake, $ours) {
+            if (! $ours($e->channel)) {
+                return;
+            }
+            // null response = skipped / failed; a list = one row per number of an array route
+            foreach (is_array($e->response) ? $e->response : [$e->response] as $record) {
+                if ($record instanceof WhatsappMessage) {
+                    $fake->notifications[] = ['notification' => $e->notification, 'notifiable' => $e->notifiable, 'to' => (string) $record->getAttribute('to'), 'record' => $record];
+                }
+            }
+        });
+        Event::listen(NotificationFailed::class, function (NotificationFailed $e) use ($fake, $ours) {
+            if ($ours($e->channel)) {
+                $fake->failedNotifications[] = ['notification' => $e->notification, 'notifiable' => $e->notifiable, 'data' => $e->data];
+            }
+        });
 
         return $fake;
     }
@@ -138,6 +168,45 @@ class WhatsAppFake
         );
 
         return $this;
+    }
+
+    /**
+     * A notification of $class went out through the `whatsapp` channel (accepted by fake Meta).
+     * $to: any number format; $fn(object $notification, object $notifiable, ?WhatsappMessage $record): bool
+     */
+    public function assertNotificationSent(string $class, ?string $to = null, ?callable $fn = null): static
+    {
+        PHPUnit::assertNotEmpty($this->notificationsSent($class, $to, $fn), "No [$class] WhatsApp notification".($to ? " to [$to]" : '').' was sent.');
+
+        return $this;
+    }
+
+    public function assertNotificationNotSent(string $class, ?string $to = null): static
+    {
+        PHPUnit::assertEmpty($this->notificationsSent($class, $to), "An unexpected [$class] WhatsApp notification was sent.");
+
+        return $this;
+    }
+
+    /** The channel raised NotificationFailed for $class (optionally with this package/Meta error code). */
+    public function assertNotificationFailed(string $class, ?string $code = null): static
+    {
+        PHPUnit::assertNotEmpty(
+            array_filter($this->failedNotifications, fn ($f) => $f['notification'] instanceof $class && ($code === null || ($f['data']['code'] ?? null) === $code)),
+            "No failed [$class] WhatsApp notification".($code ? " with code [$code]" : '').'.'
+        );
+
+        return $this;
+    }
+
+    /** @return list<array{notification: object, notifiable: object, to: string, record: mixed}> */
+    public function notificationsSent(?string $class = null, ?string $to = null, ?callable $fn = null): array
+    {
+        $to = $to === null ? null : $this->normalizePhone($to);
+
+        return array_values(array_filter($this->notifications, fn ($n) => ($class === null || $n['notification'] instanceof $class)
+            && ($to === null || $n['to'] === $to)
+            && (!$fn || $fn($n['notification'], $n['notifiable'], $n['record']))));
     }
 
     /** Bodies of the messages Meta accepted, in order. */

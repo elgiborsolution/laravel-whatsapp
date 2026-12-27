@@ -72,6 +72,18 @@ class WhatsappAccount extends Model
         return $this->phone_number_id !== null && hash_equals((string) $this->phone_number_id, $phoneNumberId);
     }
 
+    /**
+     * Account a notification sends from: the `.env` single account when enabled (any tenant, as resolveFor());
+     * else the tenant's default account, or without a tenant an unowned (tenant_id null) account.
+     * Never another tenant's account.
+     */
+    public static function defaultFor(?string $tenant): ?self
+    {
+        return static::singleAccount() ?? ($tenant !== null
+            ? static::where('tenant_id', $tenant)->orderByDesc('is_default')->orderBy('id')->first()
+            : static::whereNull('tenant_id')->orderByDesc('is_default')->orderBy('id')->first());
+    }
+
     /** The .env single account: the app's only account, usable by anyone holding the route permission. */
     protected static function singleAccount(): ?self
     {

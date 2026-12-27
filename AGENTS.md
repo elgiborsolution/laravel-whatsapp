@@ -140,6 +140,27 @@ downgrading (sent < delivered < read; `failed` always applies; timestamps first-
 stored once per Meta message id (check-then-insert, not a unique index). If the receiving account has
 `webhook_forward_url`, the raw payload is forwarded by a queued `ForwardWebhookJob`.
 
+## Notification channel
+
+- `ESolution\WhatsApp\Notifications\WhatsAppChannel` (name `whatsapp`, `WhatsAppChannel::NAME`; registered with
+  `ChannelManager::extend` in the provider). `send($notifiable, $notification): WhatsappMessage|list<WhatsappMessage>|null`
+  reads `routeNotificationFor('whatsapp')` (string or array of numbers), calls `$notification->toWhatsApp($notifiable)`.
+- `ESolution\WhatsApp\Notifications\WhatsAppMessage::text(string $body, bool $previewUrl = false)` (1..4096 chars),
+  `::template(string $name, string $language = 'id', array $components = [])`, `->tenant(?string)`, `->account(?int $id)`.
+  Class names are case-insensitive in PHP: it collides with the `WhatsappMessage` model when both are imported (alias one).
+- `ESolution\WhatsApp\Support\PhoneNumber::e164(string $number, string $defaultCountryCode = '62'): ?string` (strict; no
+  `+`/`00` = national for the default code; trunk 0 after the code dropped only for `TRUNK_PREFIX` codes (`62`); min 9 national digits for 62; the older
+  `normalizePhone()` trait stays unchanged for the HTTP API).
+- Flow: `toWhatsApp()` (`InvalidArgumentException` → `WHATSAPP_INVALID_MESSAGE`) → tenant (`message->tenant` ??
+  `TenantResolver::current()` ?? `forUser($notifiable)` for Authenticatable) → account (explicit id must have exactly that
+  `tenant_id`, null without a tenant; else `WhatsappAccount::defaultFor($tenant)`: `.env` single account first (any
+  tenant, like `resolveFor()`), else tenant default / unowned account) → per number: E.164 check → `whatsapp_messages` row (`to` without `+`, `whatsapp_account_id` null for the
+  `.env` account) → `SendMessageJob::handle()` inline → on throw `failed()` + `NotificationFailed` (`code` = Meta
+  `error_code` or `WHATSAPP_SEND_FAILED`, `transient`, `message_id`, `exception`); rethrow only when transient
+  (`! $e instanceof WhatsAppApiException || $e->isTransient()`: HTTP 5xx/401/403/429 or `metaCode` in
+  `WhatsAppApiException::TRANSIENT_META_CODES`). Permanent failures return null. At-least-once delivery.
+- Config `notifications.default_country_code` (`WHATSAPP_DEFAULT_COUNTRY_CODE`, `62`).
+
 ## Testing in apps
 
 `ESolution\WhatsApp\Testing\` (autoloaded, never active unless called):
@@ -152,7 +173,10 @@ stored once per Meta message id (check-then-insert, not a unique index). If the 
   `failNext(string $op, int|Throwable $statusOrException = 400, ?array $body = null)` (Meta error envelope: 401 → code 190,
   429 → 130429, else 131026). Assertions: `assertMessageSent(string $to, ?callable $fn(array $body, Request))`,
   `assertMessageNotSent`, `assertSentCount(int)` (accepted sends), `assertNothingSent()` (no Graph request at all),
-  `assertMarkedRead(string $wamid)`, `assertTemplateCreated(?callable)`, `sent(): array`.
+  `assertMarkedRead(string $wamid)`, `assertTemplateCreated(?callable)`, `sent(): array`. Notification channel (from
+  `NotificationSent` / `NotificationFailed` events, channel `whatsapp` or the class): `assertNotificationSent(string $class,
+  ?string $to = null, ?callable $fn(notification, notifiable, ?WhatsappMessage))`, `assertNotificationNotSent(string $class, ?string $to = null)`,
+  `assertNotificationFailed(string $class, ?string $code = null)`, `notificationsSent(?class, ?to, ?fn): array`.
 - `WhatsAppWebhook` builds `POST <routes.prefix>/webhook` signed with `X-Hub-Signature-256` from `app_secret`:
   `sent|delivered|read(WhatsappMessage|string $wamid, array $extra = [])`, `failed($msg, int $code = 131026, string $title, ?string $details)`,
   `status($msg, string $status, array $extra)`, `inboundText(string $from, string $text, WhatsappAccount|string|null $to = null)`,

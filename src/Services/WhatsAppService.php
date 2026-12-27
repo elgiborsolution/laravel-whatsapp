@@ -8,6 +8,7 @@ use ESolution\WhatsApp\Traits\NormalizesPhoneNumbers;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use ESolution\WhatsApp\Exceptions\WhatsAppApiException;
 
 class WhatsAppService
 {
@@ -33,7 +34,8 @@ class WhatsAppService
     {
         $res = $this->client($acc)->post($this->endpoint($acc, 'messages'), $body);
         if (!$res->successful()) {
-            throw new \RuntimeException('WA send failed: ' . $res->body());
+            $code = $res->json('error.code');
+            throw new WhatsAppApiException('WA send failed: ' . $res->body(), $res->status(), is_numeric($code) ? (int) $code : null);
         }
         return $res->json();
     }

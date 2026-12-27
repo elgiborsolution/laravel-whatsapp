@@ -155,6 +155,9 @@ class TestingFakesTest extends TestCase
             $this->fail('expected LogicException');
         } catch (\LogicException $e) {
             $this->assertStringContainsString('only be used in tests', $e->getMessage());
+        } finally {
+            // teardown's migration rollback (MySQL/PostgreSQL) would ask for confirmation in production
+            $this->app->instance('env', 'testing');
         }
         $this->assertSame($secret, config('whatsapp.app_secret'));
     }

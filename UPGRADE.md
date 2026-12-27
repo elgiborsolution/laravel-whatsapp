@@ -1,5 +1,10 @@
 # Upgrade guide
 
+## From 3.0 to 3.1
+
+No breaking changes. New optional notification channel (README "Notifications") and config key
+`notifications.default_country_code` (merged from the package default when your published config lacks it).
+
 ## From 2.x to 3.0
 
 Requires elgibor-solution/laravel-support ^1.1 (installed with the package), PHP ^8.3, Laravel 12 or 13.

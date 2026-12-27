@@ -444,6 +444,78 @@ Queued listeners run without a request: wrap tenant-scoped work in
 
 ---
 
+## Notifications
+
+Laravel notification channel `whatsapp` (or `ESolution\WhatsApp\Notifications\WhatsAppChannel::class` in `via()`):
+
+```php
+use ESolution\WhatsApp\Notifications\WhatsAppMessage;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Notification;
+
+class InvoiceIssued extends Notification implements ShouldQueue   // queue it: no Graph call in the request
+{
+    use Queueable;
+
+    public function via(object $notifiable): array
+    {
+        return ['whatsapp'];
+    }
+
+    public function toWhatsApp(object $notifiable): WhatsAppMessage
+    {
+        return WhatsAppMessage::template('invoice_issued', 'id', [
+            ['type' => 'body', 'parameters' => [['type' => 'text', 'text' => 'INV/2026/12/0001']]],
+        ]);
+        // or WhatsAppMessage::text('Invoice INV/2026/12/0001 is ready')   (1..4096 chars)
+        // multi-tenant: ->tenant($notifiable->tenant_id)
+    }
+}
+
+// The notifiable provides the number:
+public function routeNotificationForWhatsApp(): ?string { return $this->phone; }
+
+$user->notify(new InvoiceIssued());
+Notification::route('whatsapp', '0812-3456-7890')->notify(new InvoiceIssued());
+```
+
+- **Numbers** are normalized to E.164 and validated. Spaces, dashes, dots and parentheses are allowed. **Foreign numbers
+  need `+` or `00`**; anything else is a national number of `whatsapp.notifications.default_country_code`
+  (`WHATSAPP_DEFAULT_COUNTRY_CODE`, default `62`): `0812…` and `812…` become `+62812…`, a number already starting with
+  `62` keeps it, and a trunk `0` after `62` is dropped (`620812…`, `+62 (0)812…`; other codes keep it, e.g. `+39 06…`). Indonesian numbers need at least
+  9 digits after `62`; E.164 allows 8 to 15 digits. Anything else is not sent. A notifiable without a number is skipped;
+  an array route sends to each number (an invalid one is reported, the others are sent). Retrying an array route
+  (e.g. a queued notification after a transient failure) can resend to numbers that already succeeded.
+- **Same sender as the HTTP API**: each number gets a `whatsapp_messages` row and `SendMessageJob` runs for it, so it is
+  logged, its status follows Meta's webhooks (`sent` → `delivered` → `read` / `failed`) and errors land in
+  `error_code` / `error_title`. The channel returns that row (a list for an array route) as `NotificationSent::$response`.
+- **Tenant and account**: the tenant is `WhatsAppMessage->tenant($key)`, else `TenantResolver::current()`, else the
+  notifiable's own tenant when it is a user (`forUser()`). When the `.env` single account is enabled it is the
+  default for every tenant (as in the HTTP API). Otherwise, with a tenant, the message is sent from that tenant's default
+  account, or from `->account($id)` only if that account belongs to the tenant. Without any tenant (e.g. a queued
+  notification in a worker that sets neither), only an unowned (`tenant_id` null) account is used, and `->account($id)` must be unowned. A tenant's account is never used for another tenant or for no tenant.
+  In multi-tenant apps set `->tenant($key)` in `toWhatsApp()` (or wrap the dispatch in `runAs()` and pass the tenant on).
+- **Failures** dispatch `Illuminate\Notifications\Events\NotificationFailed` (channel `whatsapp`) with `data['code']` and
+  `data['transient']` (plus `data['message_id']` / `data['exception']` once a row exists):
+  - permanent, nothing thrown, never retried: `WHATSAPP_INVALID_NUMBER`, `WHATSAPP_NO_ACCOUNT`,
+    `WHATSAPP_INVALID_MESSAGE` (`toWhatsApp()` threw `InvalidArgumentException`, e.g. text over 4096 characters or a
+    bad template name), and Meta rejections of the request itself (e.g. `131026` undeliverable, `132001` template
+    missing/not approved, `100` invalid parameter); the row is marked `failed`.
+  - transient, rethrown so the queued notification is retried with its backoff: HTTP 5xx, 429, 401/403, timeouts and
+    connection errors (`WHATSAPP_SEND_FAILED`), and Meta's throttling/temporary/token codes even when sent with HTTP 400
+    (`1`, `2`, `4`, `190`, `80007`, `130429`, `131000`, `131016`, `131048`, `131056`, `133004`). The row is marked
+    `failed`; each retry creates a new row.
+  - Alert on them: `190` or 401/403 means the access token is invalid or expired (every send fails until it is fixed);
+    a run of `130429` / `131048` / `131056` means throttling; permanent codes are data problems (log them).
+  - Laravel still dispatches `NotificationSent` after a permanent failure, with a `null` response.
+- **Delivery is at-least-once**: a timeout after Meta accepted the message is retried and can send it twice (Meta has no
+  idempotency key); an array route retried after a transient failure repeats the numbers already sent.
+- The package has no opt-out list; honour your own opt-outs in `via()`.
+- Tests: `WhatsAppFake` records channel sends, see "Testing".
+
+---
+
 ## ⏱️ Queue & Retry
 
 - Messages are sent via `SendMessageJob`.
@@ -482,6 +554,10 @@ $this->assertSame('delivered', WhatsappMessage::first()->status);
 
 - Failures: `$fake->failNext('send', 401)` (Meta error body, code 190) or `failNext('send', new ConnectionException('timeout'))`.
 - Other assertions: `assertMessageNotSent`, `assertSentCount`, `assertNothingSent`, `assertMarkedRead`, `assertTemplateCreated`.
+- Notification channel: `assertNotificationSent(InvoiceIssued::class, ?$to, ?fn ($notification, $notifiable, $row) => ...)`,
+  `assertNotificationNotSent(InvoiceIssued::class, ?$to)`, `assertNotificationFailed(InvoiceIssued::class, ?$code)`,
+  `notificationsSent()`. They read Laravel's notification events, so they also work with `Notification::send()` in your code
+  (not together with `Notification::fake()`, which sends nothing).
 - Webhooks: `sent|delivered|read|failed($message)`, `inboundText($from, $text, $account)`, `inbound($from, [...])`,
   `callPermissionReply($from, $accept, $account)` (fires `CallPermissionUpdated`; use `Event::fake()` to assert events);
   `withSecret('wrong')` / `unsigned()` for rejection tests; `toRequest()` returns `[method, uri, body, headers]`.

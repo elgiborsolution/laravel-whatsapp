@@ -42,3 +42,46 @@ jobs:
       - name: README headings
         if: matrix.checks
         run: vendor/bin/esol-lint readme README.md
+
+  database:
+    name: ${{ matrix.db }} / PHP 8.4 / Laravel 12
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { db: mysql, port: 3306, user: root }
+          - { db: pgsql, port: 5432, user: postgres }
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: app
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -psecret" --health-interval=5s --health-timeout=5s --health-retries=20
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: app
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      TEST_DB_DRIVER: ${{ matrix.db }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: ${{ matrix.port }}
+      DB_DATABASE: app
+      DB_USERNAME: ${{ matrix.user }}
+      DB_PASSWORD: secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_pgsql, bcmath, intl
+          coverage: none
+          tools: composer:v2
+      - run: composer require --dev --no-update "orchestra/testbench:^10.0"
+      - run: composer update --prefer-dist --no-interaction --no-progress
+      - run: composer test

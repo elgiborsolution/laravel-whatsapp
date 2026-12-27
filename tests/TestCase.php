@@ -61,6 +61,13 @@ abstract class TestCase extends Orchestra
             'database' => ':memory:',
             'prefix'   => '',
         ]);
+        // Optional real-DB run (CI database job): TEST_DB_DRIVER=pgsql|mysql plus DB_HOST/DB_PORT/DB_DATABASE/DB_USERNAME/DB_PASSWORD
+        if ($driver = env('TEST_DB_DRIVER')) {
+            config()->set('database.connections.testing', array_merge(config("database.connections.{$driver}"), [
+                'host' => env('DB_HOST'), 'port' => env('DB_PORT'), 'database' => env('DB_DATABASE'),
+                'username' => env('DB_USERNAME'), 'password' => env('DB_PASSWORD'),
+            ]));
+        }
 
         // Mock Meta Webhook Token
         config()->set('whatsapp.webhook_verify_token', 'test-token');
