@@ -444,6 +444,59 @@ Queued listeners run without a request: wrap tenant-scoped work in
 
 ---
 
+## Notifications
+
+Laravel notification channel `whatsapp` (or `ESolution\WhatsApp\Notifications\WhatsAppChannel::class` in `via()`):
+
+```php
+use ESolution\WhatsApp\Notifications\WhatsAppMessage;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Notification;
+
+class InvoiceIssued extends Notification implements ShouldQueue   // queue it: no Graph call in the request
+{
+    use Queueable;
+
+    public function via(object $notifiable): array
+    {
+        return ['whatsapp'];
+    }
+
+    public function toWhatsApp(object $notifiable): WhatsAppMessage
+    {
+        return WhatsAppMessage::template('invoice_issued', 'id', [
+            ['type' => 'body', 'parameters' => [['type' => 'text', 'text' => 'INV/2026/12/0001']]],
+        ]);
+        // or WhatsAppMessage::text('Invoice INV/2026/12/0001 is ready')   (1..4096 chars)
+    }
+}
+
+// The notifiable provides the number:
+public function routeNotificationForWhatsApp(): ?string { return $this->phone; }
+
+$user->notify(new InvoiceIssued());
+Notification::route('whatsapp', '0812-3456-7890')->notify(new InvoiceIssued());
+```
+
+- **Numbers** are normalized to E.164 and validated: spaces, dashes, dots and parentheses are allowed; a leading `0` gets
+  `whatsapp.notifications.default_country_code` (`WHATSAPP_DEFAULT_COUNTRY_CODE`, default `62`); `00` is the international
+  prefix; 8 to 15 digits. Anything else (letters, too short or long) is not sent. A notifiable without a number is skipped.
+- **Same sender as the HTTP API**: each notification creates a `whatsapp_messages` row and runs `SendMessageJob` for it,
+  so it is logged, its status follows Meta's webhooks (`sent` → `delivered` → `read` / `failed`) and errors land in
+  `error_code` / `error_title`. The channel returns that row (`NotificationSent::$response`).
+- **Account**: `->account($id)` picks a `whatsapp_accounts` row; it must belong to the current tenant
+  (`TenantResolver::current()`, use `runAs($tenant, ...)` around queued work). Without it: the current tenant's default
+  account; without a tenant: the single/default account. A tenant is never served by another tenant's or an unowned account.
+- **Failures** dispatch `Illuminate\Notifications\Events\NotificationFailed` (channel `whatsapp`) with `data['code']`:
+  `WHATSAPP_INVALID_NUMBER` or `WHATSAPP_NO_ACCOUNT` (nothing sent, no exception), or Meta's error code (e.g. `131026`, with
+  `data['message_id']` and `data['exception']`; the row is marked `failed` and the exception is rethrown so the queued
+  notification is retried; each retry is a new row).
+- The package has no opt-out list; honour your own opt-outs in `via()`.
+- Tests: `WhatsAppFake` records channel sends, see "Testing".
+
+---
+
 ## ⏱️ Queue & Retry
 
 - Messages are sent via `SendMessageJob`.
@@ -482,6 +535,10 @@ $this->assertSame('delivered', WhatsappMessage::first()->status);
 
 - Failures: `$fake->failNext('send', 401)` (Meta error body, code 190) or `failNext('send', new ConnectionException('timeout'))`.
 - Other assertions: `assertMessageNotSent`, `assertSentCount`, `assertNothingSent`, `assertMarkedRead`, `assertTemplateCreated`.
+- Notification channel: `assertNotificationSent(InvoiceIssued::class, ?$to, ?fn ($notification, $notifiable, $row) => ...)`,
+  `assertNotificationNotSent(InvoiceIssued::class, ?$to)`, `assertNotificationFailed(InvoiceIssued::class, ?$code)`,
+  `notificationsSent()`. They read Laravel's notification events, so they also work with `Notification::send()` in your code
+  (not together with `Notification::fake()`, which sends nothing).
 - Webhooks: `sent|delivered|read|failed($message)`, `inboundText($from, $text, $account)`, `inbound($from, [...])`,
   `callPermissionReply($from, $accept, $account)` (fires `CallPermissionUpdated`; use `Event::fake()` to assert events);
   `withSecret('wrong')` / `unsigned()` for rejection tests; `toRequest()` returns `[method, uri, body, headers]`.

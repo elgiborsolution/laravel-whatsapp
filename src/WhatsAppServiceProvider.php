@@ -8,6 +8,8 @@ use Illuminate\Support\ServiceProvider;
 use ESolution\WhatsApp\Services\WhatsAppService;
 use ESolution\WhatsApp\Console\Commands\BroadcastRunCommand;
 use ESolution\WhatsApp\Console\Commands\InstallCommand;
+use ESolution\WhatsApp\Notifications\WhatsAppChannel;
+use Illuminate\Notifications\ChannelManager;
 
 class WhatsAppServiceProvider extends ServiceProvider
 {
@@ -65,6 +67,11 @@ class WhatsAppServiceProvider extends ServiceProvider
         $this->publishes([__DIR__ . '/../database/migrations' => database_path('migrations')], 'whatsapp-migrations');
 
         $this->loadRoutesFrom(__DIR__ . '/routes.php');
+
+        // Notification channel `whatsapp` (the class name works in via() too).
+        $this->callAfterResolving(ChannelManager::class, fn (ChannelManager $channels) => $channels->extend(
+            WhatsAppChannel::NAME, fn ($app) => $app->make(WhatsAppChannel::class),
+        ));
 
         if ($this->app->runningInConsole()) {
             $this->commands([BroadcastRunCommand::class, InstallCommand::class]);

@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.1.0] - 2026-12-27
+
+### Added
+- Notification channel `whatsapp` (`Notifications\WhatsAppChannel`, also usable by class name): notifications return a
+  `Notifications\WhatsAppMessage` (text or approved template) from `toWhatsApp()`; the number comes from
+  `routeNotificationForWhatsApp()` / `Notification::route('whatsapp', ...)`. Sends create a `whatsapp_messages` row and run
+  `SendMessageJob`, so logging, status webhooks and error columns work as for the HTTP API.
+- Numbers are normalized to E.164 and validated (`Support\PhoneNumber::e164()`; config
+  `notifications.default_country_code` / `WHATSAPP_DEFAULT_COUNTRY_CODE`, default `62`). Invalid numbers are not sent.
+- Account choice is tenant-safe: an explicit `->account($id)` must belong to `TenantResolver::current()`; otherwise that
+  tenant's default account; never another tenant's or an unowned account.
+- Failures dispatch `NotificationFailed` with `data.code` (`WHATSAPP_INVALID_NUMBER`, `WHATSAPP_NO_ACCOUNT`, or Meta's error
+  code); send failures mark the row `failed` and rethrow for the queue retry.
+- `WhatsAppFake`: `assertNotificationSent()`, `assertNotificationNotSent()`, `assertNotificationFailed()`, `notificationsSent()`.
+- README "Notifications".
+
 ## [3.0.0] - 2026-12-26
 
 ### Breaking
