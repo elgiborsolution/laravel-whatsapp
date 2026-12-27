@@ -47,8 +47,8 @@ class SendMessageJob implements ShouldQueue
         $msg->sent_at = now();
         $msg->save();
 
-        if ($waId) {
-            WhatsappBroadcastRecipient::where('whatsapp_broadcast_id', $payload['broadcast_id'] ?? 0)
+        if ($waId && isset($payload['broadcast_id'])) {
+            WhatsappBroadcastRecipient::where('whatsapp_broadcast_id', $payload['broadcast_id'])
                 ->where('to', $msg->to)
                 ->update(['wa_message_id' => $waId, 'status' => 'sent', 'sent_at' => now()]);
         }

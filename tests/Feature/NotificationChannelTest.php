@@ -27,8 +27,8 @@ class NotificationChannelTest extends TestCase
 
         \DB::enableQueryLog();
         NotificationFacade::send(new WaCustomer('0812-3456-7890'), new OrderShipped());
-        // Constant per send (account lookup, row insert, SendMessageJob claim/load/account/save/broadcast-link), no N+1.
-        $this->assertLessThanOrEqual(8, count(\DB::getQueryLog()));
+        // Constant per send (account lookup, row insert, SendMessageJob claim/load/account/save), no N+1.
+        $this->assertLessThanOrEqual(7, count(\DB::getQueryLog()));
         \DB::disableQueryLog();
 
         $fake->assertMessageSent('6281234567890', fn (array $b) => $b['type'] === 'text' && $b['text']['body'] === 'Pesanan INV-1 dikirim')
@@ -102,14 +102,16 @@ class NotificationChannelTest extends TestCase
 
     public static function permanentFailures(): array
     {
-        return ['undeliverable 400' => [400, 131026], 'template not approved' => [400, 132001], 'bad token 401' => [401, 190], 'not found 404' => [404, 100]];
+        return ['undeliverable 400' => [400, 131026], 'template not approved' => [400, 132001], 'invalid parameter 400' => [400, 100], 'not found 404' => [404, 100]];
     }
 
     /** Transient failures (5xx, 429, timeouts) throw so the queued notification is retried. */
     #[\PHPUnit\Framework\Attributes\DataProvider('transientFailures')]
-    public function test_transient_failure_marks_failed_raises_notification_failed_and_rethrows(int|\Throwable $failure, string $code): void
+    public function test_transient_failure_marks_failed_raises_notification_failed_and_rethrows(int|array|\Throwable $failure, string $code): void
     {
-        $fake = WhatsAppFake::fake()->failNext('send', $failure);
+        $fake = is_array($failure)
+            ? WhatsAppFake::fake()->failNext('send', $failure[0], WhatsAppFake::error($failure[0], $failure[1], 'temporary'))
+            : WhatsAppFake::fake()->failNext('send', $failure);
         WhatsappAccount::factory()->default()->create();
         Event::fake([NotificationFailed::class]);
 
@@ -131,6 +133,13 @@ class NotificationChannelTest extends TestCase
         return [
             'server 500' => [500, '131026'],
             'rate limit 429' => [429, '130429'],
+            // Meta answers throttling and token errors with HTTP 400: classified by error.code.
+            'throttled 400+130429' => [[400, 130429], '130429'],
+            'pair rate limit 400+131056' => [[400, 131056], '131056'],
+            'temporary 400+131000' => [[400, 131000], '131000'],
+            'bad token 401+190' => [[401, 190], '190'],
+            'expired token 400+190' => [[400, 190], '190'],
+            'forbidden 403' => [[403, 200], '200'],
             'timeout' => [new \Illuminate\Http\Client\ConnectionException('cURL error 28: timed out'), 'WHATSAPP_SEND_FAILED'],
         ];
     }
@@ -155,6 +164,98 @@ class NotificationChannelTest extends TestCase
         $fake->assertSentCount(1);
         Event::assertDispatchedTimes(NotificationFailed::class, 2);
         Event::assertDispatched(NotificationFailed::class, fn (NotificationFailed $e) => ($e->data['code'] ?? null) === 'WHATSAPP_NO_ACCOUNT');
+    }
+
+    /** B1: a worker has no request tenant; the queued job must not fall back to another tenant's account. */
+    public function test_serialized_queued_job_without_a_tenant_never_uses_a_tenants_account(): void
+    {
+        $fake = WhatsAppFake::fake();
+        $t1 = WhatsappAccount::factory()->default()->forTenant('t1')->create(['phone_number_id' => 'PN-T1']);
+        WhatsappAccount::factory()->default()->forTenant('t2')->create(['phone_number_id' => 'PN-T2']);
+        Event::fake([NotificationFailed::class]);
+        Queue::fake();
+
+        app(TenantResolver::class)->runAs('t1', fn () => NotificationFacade::send(new WaCustomer('081234567890'), new QueuedReminder()));
+        app(TenantResolver::class)->runAs('t1', fn () => NotificationFacade::send(new WaCustomer('081234567890'), new QueuedReminder(tenant: 't1')));
+
+        // The worker: unserialize and run outside any runAs().
+        $jobs = Queue::pushed(SendQueuedNotifications::class)->map(fn ($job) => unserialize(serialize($job)));
+        $this->assertCount(2, $jobs);
+        $jobs->each(fn (SendQueuedNotifications $job) => $job->handle(app(\Illuminate\Notifications\ChannelManager::class)));
+
+        // Without a tenant on the message: no tenant -> unowned accounts only -> none -> refused.
+        Event::assertDispatched(NotificationFailed::class, fn (NotificationFailed $e) => ($e->data['code'] ?? null) === 'WHATSAPP_NO_ACCOUNT');
+        // With ->tenant('t1'): t1's account, never t2's.
+        $fake->assertSentCount(1);
+        $this->assertSame([$t1->id], MessageRecord::pluck('whatsapp_account_id')->all());
+    }
+
+    public function test_notifiable_user_tenant_and_explicit_account_rules(): void
+    {
+        $fake = WhatsAppFake::fake();
+        WhatsappAccount::factory()->default()->forTenant('t1')->create(['phone_number_id' => 'PN-T1']);
+        $t2 = WhatsappAccount::factory()->default()->forTenant('t2')->create(['phone_number_id' => 'PN-T2']);
+        $central = WhatsappAccount::factory()->create(['tenant_id' => null, 'phone_number_id' => 'PN-C']);
+        Event::fake([NotificationFailed::class]);
+
+        // forUser(): the notifiable user's tenant attribute.
+        NotificationFacade::send(new WaUser(['id' => 9, 'tenant_id' => 't2', 'phone' => '081234567890']), new OrderShipped());
+        $this->assertSame($t2->id, MessageRecord::latest('id')->first()->whatsapp_account_id);
+
+        // No tenant: an explicit account must be unowned; a tenant's account is refused.
+        NotificationFacade::send(new WaCustomer('081234567890'), new OrderShipped(account: $t2->id));
+        NotificationFacade::send(new WaCustomer('081234567890'), new OrderShipped(account: $central->id));
+        // No tenant, no explicit account: the unowned account.
+        NotificationFacade::send(new WaCustomer('081234567890'), new OrderShipped());
+
+        $this->assertSame([$t2->id, $central->id, $central->id], MessageRecord::orderBy('id')->pluck('whatsapp_account_id')->all());
+        Event::assertDispatchedTimes(NotificationFailed::class, 1);
+        $fake->assertSentCount(3);
+    }
+
+    /** B2: `.env` single-account mode has no row (id 0): the message row must reference no account. */
+    public function test_env_single_account_mode_sends_with_a_null_account_id(): void
+    {
+        if (\DB::getDriverName() === 'sqlite') {
+            \DB::statement('PRAGMA foreign_keys = ON'); // enforce the FK like MySQL/PostgreSQL
+        }
+        config(['whatsapp.single_account' => ['enabled' => true, 'name' => 'env', 'phone_number_id' => 'PN-ENV', 'access_token' => 'tok', 'waba_id' => null]]);
+        $fake = WhatsAppFake::fake();
+
+        NotificationFacade::send(new WaCustomer('081234567890'), new OrderShipped());
+
+        $fake->assertSentCount(1)->assertNotificationSent(OrderShipped::class);
+        $this->assertSame(['sent', null], [MessageRecord::sole()->status, MessageRecord::sole()->whatsapp_account_id]);
+    }
+
+    public function test_array_route_sends_to_each_valid_number(): void
+    {
+        $fake = WhatsAppFake::fake();
+        WhatsappAccount::factory()->default()->create();
+        Event::fake([NotificationFailed::class]);
+
+        NotificationFacade::route('whatsapp', ['081111111111', 'nope', '+6582345678'])->notify(new OrderShipped());
+
+        $fake->assertSentCount(2)->assertNotificationSent(OrderShipped::class, '6281111111111')->assertNotificationSent(OrderShipped::class, '6582345678');
+        Event::assertDispatchedTimes(NotificationFailed::class, 1);
+    }
+
+    public function test_invalid_message_from_to_whatsapp_is_a_permanent_failure(): void
+    {
+        $fake = WhatsAppFake::fake();
+        WhatsappAccount::factory()->default()->create();
+        Event::fake([NotificationFailed::class]);
+
+        NotificationFacade::send(new WaCustomer('081234567890'), new TooLong());
+
+        $fake->assertNothingSent();
+        Event::assertDispatched(NotificationFailed::class, fn (NotificationFailed $e) => ($e->data['code'] ?? null) === 'WHATSAPP_INVALID_MESSAGE'
+            && ($e->data['transient'] ?? null) === false);
+    }
+
+    public function test_template_language_defaults_to_id(): void
+    {
+        $this->assertSame('id', WhatsAppMessage::template('payment_due')->payload['language']);
     }
 
     public function test_queued_notifications_send_nothing_until_the_worker_runs(): void
@@ -235,6 +336,8 @@ class QueuedReminder extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    public function __construct(public ?string $tenant = null) {}
+
     public function via(object $notifiable): array
     {
         return ['whatsapp'];
@@ -242,6 +345,31 @@ class QueuedReminder extends Notification implements ShouldQueue
 
     public function toWhatsApp(object $notifiable): WhatsAppMessage
     {
-        return WhatsAppMessage::text('Pengingat');
+        return WhatsAppMessage::text('Pengingat')->tenant($this->tenant);
+    }
+}
+
+class WaUser extends \Illuminate\Foundation\Auth\User
+{
+    use Notifiable;
+
+    protected $guarded = [];
+
+    public function routeNotificationForWhatsApp(): ?string
+    {
+        return $this->phone;
+    }
+}
+
+class TooLong extends Notification
+{
+    public function via(object $notifiable): array
+    {
+        return ['whatsapp'];
+    }
+
+    public function toWhatsApp(object $notifiable): WhatsAppMessage
+    {
+        return WhatsAppMessage::text(str_repeat('x', 4097));
     }
 }

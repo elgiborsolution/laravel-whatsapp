@@ -469,6 +469,7 @@ class InvoiceIssued extends Notification implements ShouldQueue   // queue it: n
             ['type' => 'body', 'parameters' => [['type' => 'text', 'text' => 'INV/2026/12/0001']]],
         ]);
         // or WhatsAppMessage::text('Invoice INV/2026/12/0001 is ready')   (1..4096 chars)
+        // multi-tenant: ->tenant($notifiable->tenant_id)
     }
 }
 
@@ -479,22 +480,36 @@ $user->notify(new InvoiceIssued());
 Notification::route('whatsapp', '0812-3456-7890')->notify(new InvoiceIssued());
 ```
 
-- **Numbers** are normalized to E.164 and validated: spaces, dashes, dots and parentheses are allowed; a leading `0` gets
-  `whatsapp.notifications.default_country_code` (`WHATSAPP_DEFAULT_COUNTRY_CODE`, default `62`); `00` is the international
-  prefix; 8 to 15 digits. Anything else (letters, too short or long) is not sent. A notifiable without a number is skipped.
-- **Same sender as the HTTP API**: each notification creates a `whatsapp_messages` row and runs `SendMessageJob` for it,
-  so it is logged, its status follows Meta's webhooks (`sent` → `delivered` → `read` / `failed`) and errors land in
-  `error_code` / `error_title`. The channel returns that row (`NotificationSent::$response`).
-- **Account**: `->account($id)` picks a `whatsapp_accounts` row; it must belong to the current tenant
-  (`TenantResolver::current()`, use `runAs($tenant, ...)` around queued work). Without it: the current tenant's default
-  account; without a tenant: the single/default account. A tenant is never served by another tenant's or an unowned account.
+- **Numbers** are normalized to E.164 and validated. Spaces, dashes, dots and parentheses are allowed. **Foreign numbers
+  need `+` or `00`**; anything else is a national number of `whatsapp.notifications.default_country_code`
+  (`WHATSAPP_DEFAULT_COUNTRY_CODE`, default `62`): `0812…` and `812…` become `+62812…`, a number already starting with
+  `62` keeps it, and a trunk `0` after the code is dropped (`620812…`, `+62 (0)812…`). Indonesian numbers need at least
+  9 digits after `62`; E.164 allows 8 to 15 digits. Anything else is not sent. A notifiable without a number is skipped;
+  an array route sends to each number (an invalid one is reported, the others are sent).
+- **Same sender as the HTTP API**: each number gets a `whatsapp_messages` row and `SendMessageJob` runs for it, so it is
+  logged, its status follows Meta's webhooks (`sent` → `delivered` → `read` / `failed`) and errors land in
+  `error_code` / `error_title`. The channel returns that row (a list for an array route) as `NotificationSent::$response`.
+- **Tenant and account**: the tenant is `WhatsAppMessage->tenant($key)`, else `TenantResolver::current()`, else the
+  notifiable's own tenant when it is a user (`forUser()`). With a tenant, the message is sent from that tenant's default
+  account, or from `->account($id)` only if that account belongs to the tenant. Without any tenant (e.g. a queued
+  notification in a worker that sets neither), only the `.env` single account or an unowned (`tenant_id` null) account is
+  used, and `->account($id)` must be unowned. A tenant's account is never used for another tenant or for no tenant.
+  In multi-tenant apps set `->tenant($key)` in `toWhatsApp()` (or wrap the dispatch in `runAs()` and pass the tenant on).
 - **Failures** dispatch `Illuminate\Notifications\Events\NotificationFailed` (channel `whatsapp`) with `data['code']` and
-  `data['transient']`:
-  - permanent, nothing thrown (a retry cannot help): `WHATSAPP_INVALID_NUMBER`, `WHATSAPP_NO_ACCOUNT` (nothing sent), and
-    Meta 4xx rejections except 429 (bad number, template not approved, token/permission errors), with Meta's code
-    (e.g. `132001`), `data['message_id']` and `data['exception']`; the row is marked `failed`.
-  - transient, rethrown so the queued notification is retried: Meta 5xx, 429 (`130429`) and connection errors/timeouts
-    (`WHATSAPP_SEND_FAILED`); the row is marked `failed` and each retry creates a new row.
+  `data['transient']` (plus `data['message_id']` / `data['exception']` once a row exists):
+  - permanent, nothing thrown, never retried: `WHATSAPP_INVALID_NUMBER`, `WHATSAPP_NO_ACCOUNT`,
+    `WHATSAPP_INVALID_MESSAGE` (`toWhatsApp()` threw `InvalidArgumentException`, e.g. text over 4096 characters or a
+    bad template name), and Meta rejections of the request itself (e.g. `131026` undeliverable, `132001` template
+    missing/not approved, `100` invalid parameter); the row is marked `failed`.
+  - transient, rethrown so the queued notification is retried with its backoff: HTTP 5xx, 429, 401/403, timeouts and
+    connection errors (`WHATSAPP_SEND_FAILED`), and Meta's throttling/temporary/token codes even when sent with HTTP 400
+    (`1`, `2`, `4`, `190`, `80007`, `130429`, `131000`, `131016`, `131048`, `131056`, `133004`). The row is marked
+    `failed`; each retry creates a new row.
+  - Alert on them: `190` or 401/403 means the access token is invalid or expired (every send fails until it is fixed);
+    a run of `130429` / `131048` / `131056` means throttling; permanent codes are data problems (log them).
+  - Laravel still dispatches `NotificationSent` after a permanent failure, with a `null` response.
+- **Delivery is at-least-once**: a timeout after Meta accepted the message is retried and can send it twice (Meta has no
+  idempotency key); an array route retried after a transient failure repeats the numbers already sent.
 - The package has no opt-out list; honour your own opt-outs in `via()`.
 - Tests: `WhatsAppFake` records channel sends, see "Testing".
 

@@ -6,20 +6,28 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 - Notification channel `whatsapp` (`Notifications\WhatsAppChannel`, also usable by class name): notifications return a
-  `Notifications\WhatsAppMessage` (text or approved template) from `toWhatsApp()`; the number comes from
-  `routeNotificationForWhatsApp()` / `Notification::route('whatsapp', ...)`. Sends create a `whatsapp_messages` row and run
-  `SendMessageJob`, so logging, status webhooks and error columns work as for the HTTP API.
+  `Notifications\WhatsAppMessage` (text, or approved template with language default `id`) from `toWhatsApp()`; the
+  number(s) come from `routeNotificationForWhatsApp()` / `Notification::route('whatsapp', ...)` (an array sends to each).
+  Each send creates a `whatsapp_messages` row and runs `SendMessageJob`, so logging, status webhooks and error columns
+  work as for the HTTP API. Delivery is at-least-once (a timeout can produce a duplicate).
 - Numbers are normalized to E.164 and validated (`Support\PhoneNumber::e164()`; config
-  `notifications.default_country_code` / `WHATSAPP_DEFAULT_COUNTRY_CODE`, default `62`). Invalid numbers are not sent.
-- Account choice is tenant-safe: an explicit `->account($id)` must belong to `TenantResolver::current()`; otherwise that
-  tenant's default account; never another tenant's or an unowned account.
-- Failures dispatch `NotificationFailed` with `data.code` (`WHATSAPP_INVALID_NUMBER`, `WHATSAPP_NO_ACCOUNT`, or Meta's error
-  code) and `data.transient`. Permanent failures (invalid number, no account, Meta 4xx except 429) do not throw; transient
-  ones (Meta 5xx, 429, timeouts) mark the row `failed` and rethrow so the queued notification retries.
-- `Exceptions\WhatsAppApiException` (extends `RuntimeException`, same message, adds `status`) is thrown by
-  `WhatsAppService::sendRaw()` for non-2xx Graph answers.
+  `notifications.default_country_code` / `WHATSAPP_DEFAULT_COUNTRY_CODE`, default `62`). Without `+`/`00` a number is
+  national (`812…`, `0812…`, `620812…` all become `+62812…`); foreign numbers need `+`. Invalid numbers are not sent.
+- Tenant-safe account choice: tenant = `WhatsAppMessage->tenant()`, else `TenantResolver::current()`, else the
+  notifiable user's tenant; with a tenant only its own accounts, without one only the `.env` single account or unowned
+  accounts. A queued notification in a worker never falls back to another tenant's account.
+- Failures dispatch `NotificationFailed` with `data.code` and `data.transient`. Permanent (not thrown):
+  `WHATSAPP_INVALID_NUMBER`, `WHATSAPP_NO_ACCOUNT`, `WHATSAPP_INVALID_MESSAGE`, Meta request rejections. Transient
+  (row `failed`, rethrown for the queue retry): HTTP 5xx/429/401/403, timeouts, and Meta throttling/temporary/token
+  codes such as `130429` and `190` even when Meta answers HTTP 400.
+- `Exceptions\WhatsAppApiException` (extends `RuntimeException`, same message, adds `status` and Meta's `metaCode`) is
+  thrown by `WhatsAppService::sendRaw()` for non-2xx Graph answers.
+- `WhatsappAccount::defaultFor(?string $tenant)`.
 - `WhatsAppFake`: `assertNotificationSent()`, `assertNotificationNotSent()`, `assertNotificationFailed()`, `notificationsSent()`.
-- README "Notifications".
+- README "Notifications"; CI job running the suite on MySQL 8.4 and PostgreSQL 16.
+
+### Changed
+- `SendMessageJob` no longer runs the broadcast-recipient update for messages that are not part of a broadcast.
 
 ## [3.0.0] - 2026-12-26
 

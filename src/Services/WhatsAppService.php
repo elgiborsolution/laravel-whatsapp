@@ -34,7 +34,8 @@ class WhatsAppService
     {
         $res = $this->client($acc)->post($this->endpoint($acc, 'messages'), $body);
         if (!$res->successful()) {
-            throw new WhatsAppApiException('WA send failed: ' . $res->body(), $res->status());
+            $code = $res->json('error.code');
+            throw new WhatsAppApiException('WA send failed: ' . $res->body(), $res->status(), is_numeric($code) ? (int) $code : null);
         }
         return $res->json();
     }

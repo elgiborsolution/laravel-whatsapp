@@ -67,8 +67,14 @@ class WhatsAppFake
         // Record the `whatsapp` notification channel (by name or class) from Laravel's notification events.
         $ours = fn (string $channel) => in_array($channel, [WhatsAppChannel::NAME, WhatsAppChannel::class], true);
         Event::listen(NotificationSent::class, function (NotificationSent $e) use ($fake, $ours) {
-            if ($ours($e->channel) && $e->response instanceof WhatsappMessage) { // null response = skipped / failed
-                $fake->notifications[] = ['notification' => $e->notification, 'notifiable' => $e->notifiable, 'to' => (string) $e->response->getAttribute('to'), 'record' => $e->response];
+            if (! $ours($e->channel)) {
+                return;
+            }
+            // null response = skipped / failed; a list = one row per number of an array route
+            foreach (is_array($e->response) ? $e->response : [$e->response] as $record) {
+                if ($record instanceof WhatsappMessage) {
+                    $fake->notifications[] = ['notification' => $e->notification, 'notifiable' => $e->notifiable, 'to' => (string) $record->getAttribute('to'), 'record' => $record];
+                }
             }
         });
         Event::listen(NotificationFailed::class, function (NotificationFailed $e) use ($fake, $ours) {

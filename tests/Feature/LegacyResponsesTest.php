@@ -67,8 +67,17 @@ class LegacyResponsesTest extends TestCase
         parent::tearDown();
     }
 
+    /** The fixtures were recorded on SQLite; MySQL/PostgreSQL json columns return object keys in their own order. */
+    private function skipUnlessSqlite(): void
+    {
+        if (\Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('golden fixtures are byte-exact SQLite recordings (json key order differs on '.\Illuminate\Support\Facades\DB::getDriverName().')');
+        }
+    }
+
     public function test_off_mode_answers_byte_identically_to_the_legacy_release(): void
     {
+        $this->skipUnlessSqlite();
         $actual = $this->scenario();
 
         if (env('RECORD_LEGACY')) {
@@ -92,6 +101,7 @@ class LegacyResponsesTest extends TestCase
      */
     public function test_on_mode_converts_every_legacy_response_by_the_mechanical_rule(): void
     {
+        $this->skipUnlessSqlite();
         config(['elgibor.responses.envelope' => true]);
         $legacy = json_decode(file_get_contents(self::FIXTURE), true, flags: JSON_THROW_ON_ERROR);
 

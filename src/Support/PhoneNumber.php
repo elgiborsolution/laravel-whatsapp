@@ -5,25 +5,39 @@ namespace ESolution\WhatsApp\Support;
 /** E.164 normalization for notification recipients (strict: unlike normalizePhone(), never drops letters). */
 final class PhoneNumber
 {
+    /** Minimum national (after the country code) digits per default country code. */
+    private const MIN_NATIONAL = ['62' => 9];
+
     /**
-     * '+62 812-3456-7890', '0812 3456 7890' (local, gets $defaultCountryCode), '0065…' (00 = international
-     * prefix) and '6281…' (already with country code) all give '+6281234567890'. Spaces, dashes, dots and
-     * parentheses are allowed; anything else, or a result outside 8..15 digits / starting with 0, gives null.
+     * Foreign numbers need '+' or '00'. Without them a number is national for $defaultCountryCode: '0812…' and
+     * '812…' give '+62812…'; one that already starts with the code ('62812…', '620812…') keeps it. A trunk 0
+     * right after the default code is dropped ('+62 (0)812…'). Spaces, dashes, dots and parentheses are allowed;
+     * anything else, or a result outside 8..15 digits / starting with 0, gives null.
      */
     public static function e164(string $number, string $defaultCountryCode = '62'): ?string
     {
-        if (! preg_match('/^\+?[0-9 ().\-]+$/', trim($number))) {
+        $number = trim($number);
+        $cc = ltrim($defaultCountryCode, '+');
+        if (! preg_match('/^\+?[0-9 ().\-]+$/', $number) || ! preg_match('/^[1-9]\d{0,2}$/', $cc)) {
             return null;
         }
-        $plus = str_starts_with(trim($number), '+');
         $digits = (string) preg_replace('/\D+/', '', $number);
 
-        if (! $plus) {
-            if (str_starts_with($digits, '00')) {
-                $digits = substr($digits, 2);
-            } elseif (str_starts_with($digits, '0')) {
-                $digits = ltrim($defaultCountryCode, '+').substr($digits, 1);
-            }
+        if (str_starts_with($number, '+')) {
+            // international as given
+        } elseif (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        } elseif (str_starts_with($digits, '0')) {
+            $digits = $cc.substr($digits, 1);
+        } elseif (! str_starts_with($digits, $cc)) {
+            $digits = $cc.$digits;
+        }
+
+        if (str_starts_with($digits, $cc.'0')) {
+            $digits = $cc.substr($digits, strlen($cc) + 1); // trunk prefix after the country code
+        }
+        if (str_starts_with($digits, $cc) && strlen($digits) - strlen($cc) < (self::MIN_NATIONAL[$cc] ?? 0)) {
+            return null;
         }
 
         return preg_match('/^[1-9]\d{7,14}$/', $digits) ? '+'.$digits : null;

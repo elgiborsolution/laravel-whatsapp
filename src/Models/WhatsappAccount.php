@@ -73,6 +73,19 @@ class WhatsappAccount extends Model
     }
 
     /** The .env single account: the app's only account, usable by anyone holding the route permission. */
+    /**
+     * Account a notification sends from: the tenant's default account; without a tenant only the `.env` single
+     * account or an unowned (tenant_id null) account. Never another tenant's account.
+     */
+    public static function defaultFor(?string $tenant): ?self
+    {
+        if ($tenant !== null) {
+            return static::where('tenant_id', $tenant)->orderByDesc('is_default')->orderBy('id')->first();
+        }
+
+        return static::singleAccount() ?? static::whereNull('tenant_id')->orderByDesc('is_default')->orderBy('id')->first();
+    }
+
     protected static function singleAccount(): ?self
     {
         $cfg = config('whatsapp.single_account');

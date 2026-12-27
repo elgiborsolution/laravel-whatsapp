@@ -143,18 +143,22 @@ stored once per Meta message id (check-then-insert, not a unique index). If the 
 ## Notification channel
 
 - `ESolution\WhatsApp\Notifications\WhatsAppChannel` (name `whatsapp`, `WhatsAppChannel::NAME`; registered with
-  `ChannelManager::extend` in the provider). `send($notifiable, $notification): ?WhatsappMessage` reads
-  `routeNotificationFor('whatsapp')`, calls `$notification->toWhatsApp($notifiable)`.
+  `ChannelManager::extend` in the provider). `send($notifiable, $notification): WhatsappMessage|list<WhatsappMessage>|null`
+  reads `routeNotificationFor('whatsapp')` (string or array of numbers), calls `$notification->toWhatsApp($notifiable)`.
 - `ESolution\WhatsApp\Notifications\WhatsAppMessage::text(string $body, bool $previewUrl = false)` (1..4096 chars),
-  `::template(string $name, string $language = 'id_ID', array $components = [])`, `->account(?int $id)`. Class names are
-  case-insensitive in PHP: it collides with the `WhatsappMessage` model when both are imported (alias one).
-- `ESolution\WhatsApp\Support\PhoneNumber::e164(string $number, string $defaultCountryCode = '62'): ?string` (strict; the
-  older `normalizePhone()` trait stays unchanged for the HTTP API).
-- Flow: E.164 check → account (explicit id must match `TenantResolver::current()`; else that tenant's default; no tenant →
-  `WhatsappAccount::resolve()`) → `whatsapp_messages` row (`to` without `+`) → `SendMessageJob::handle()` inline → on throw
-  `failed()` + `NotificationFailed` (`data.code` = Meta `error_code` or `WHATSAPP_SEND_FAILED`, `transient`, `message_id`,
-  `exception`); rethrow only when transient (anything but `Exceptions\WhatsAppApiException::isPermanent()`, i.e. Meta 4xx
-  except 429). `WhatsAppService::sendRaw()` throws `WhatsAppApiException` (extends `RuntimeException`, same message, `->status`). Invalid number / no account: `NotificationFailed` with `WHATSAPP_INVALID_NUMBER` / `WHATSAPP_NO_ACCOUNT`, returns null.
+  `::template(string $name, string $language = 'id', array $components = [])`, `->tenant(?string)`, `->account(?int $id)`.
+  Class names are case-insensitive in PHP: it collides with the `WhatsappMessage` model when both are imported (alias one).
+- `ESolution\WhatsApp\Support\PhoneNumber::e164(string $number, string $defaultCountryCode = '62'): ?string` (strict; no
+  `+`/`00` = national for the default code; trunk 0 after the code dropped; min 9 national digits for 62; the older
+  `normalizePhone()` trait stays unchanged for the HTTP API).
+- Flow: `toWhatsApp()` (`InvalidArgumentException` → `WHATSAPP_INVALID_MESSAGE`) → tenant (`message->tenant` ??
+  `TenantResolver::current()` ?? `forUser($notifiable)` for Authenticatable) → account (explicit id must have exactly that
+  `tenant_id`, null without a tenant; else `WhatsappAccount::defaultFor($tenant)`: tenant default, or `.env` single /
+  unowned account) → per number: E.164 check → `whatsapp_messages` row (`to` without `+`, `whatsapp_account_id` null for the
+  `.env` account) → `SendMessageJob::handle()` inline → on throw `failed()` + `NotificationFailed` (`code` = Meta
+  `error_code` or `WHATSAPP_SEND_FAILED`, `transient`, `message_id`, `exception`); rethrow only when transient
+  (`! $e instanceof WhatsAppApiException || $e->isTransient()`: HTTP 5xx/401/403/429 or `metaCode` in
+  `WhatsAppApiException::TRANSIENT_META_CODES`). Permanent failures return null. At-least-once delivery.
 - Config `notifications.default_country_code` (`WHATSAPP_DEFAULT_COUNTRY_CODE`, `62`).
 
 ## Testing in apps
