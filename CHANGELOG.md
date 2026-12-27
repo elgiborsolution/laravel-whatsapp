@@ -14,7 +14,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Account choice is tenant-safe: an explicit `->account($id)` must belong to `TenantResolver::current()`; otherwise that
   tenant's default account; never another tenant's or an unowned account.
 - Failures dispatch `NotificationFailed` with `data.code` (`WHATSAPP_INVALID_NUMBER`, `WHATSAPP_NO_ACCOUNT`, or Meta's error
-  code) and `data.permanent`. Permanent failures (invalid number, no account, Meta 4xx except 429) do not throw; transient
+  code) and `data.transient`. Permanent failures (invalid number, no account, Meta 4xx except 429) do not throw; transient
   ones (Meta 5xx, 429, timeouts) mark the row `failed` and rethrow so the queued notification retries.
 - `Exceptions\WhatsAppApiException` (extends `RuntimeException`, same message, adds `status`) is thrown by
   `WhatsAppService::sendRaw()` for non-2xx Graph answers.

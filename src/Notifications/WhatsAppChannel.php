@@ -63,7 +63,7 @@ class WhatsAppChannel
             // Permanent (Meta 4xx except 429: number, template, permissions): report, never retry.
             // Transient (5xx, 429, timeouts, anything else): report and rethrow for the queue retry.
             $permanent = $e instanceof WhatsAppApiException && $e->isPermanent();
-            $this->fail($notifiable, $notification, $record->error_code ?? 'WHATSAPP_SEND_FAILED', $record, $e, $permanent);
+            $this->fail($notifiable, $notification, $record->error_code ?? 'WHATSAPP_SEND_FAILED', $record, $e, transient: ! $permanent);
 
             if (! $permanent) {
                 throw $e;
@@ -96,11 +96,11 @@ class WhatsAppChannel
         }
     }
 
-    protected function fail(object $notifiable, Notification $notification, string $code, ?MessageRecord $record = null, ?Throwable $e = null, bool $permanent = true): null
+    protected function fail(object $notifiable, Notification $notification, string $code, ?MessageRecord $record = null, ?Throwable $e = null, bool $transient = false): null
     {
         $this->events->dispatch(new NotificationFailed($notifiable, $notification, self::NAME, array_filter([
             'code' => $code,
-            'permanent' => $permanent,
+            'transient' => $transient,
             'message_id' => $record?->id,
             'exception' => $e,
         ], fn ($v) => $v !== null)));

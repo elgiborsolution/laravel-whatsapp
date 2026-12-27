@@ -489,7 +489,7 @@ Notification::route('whatsapp', '0812-3456-7890')->notify(new InvoiceIssued());
   (`TenantResolver::current()`, use `runAs($tenant, ...)` around queued work). Without it: the current tenant's default
   account; without a tenant: the single/default account. A tenant is never served by another tenant's or an unowned account.
 - **Failures** dispatch `Illuminate\Notifications\Events\NotificationFailed` (channel `whatsapp`) with `data['code']` and
-  `data['permanent']`:
+  `data['transient']`:
   - permanent, nothing thrown (a retry cannot help): `WHATSAPP_INVALID_NUMBER`, `WHATSAPP_NO_ACCOUNT` (nothing sent), and
     Meta 4xx rejections except 429 (bad number, template not approved, token/permission errors), with Meta's code
     (e.g. `132001`), `data['message_id']` and `data['exception']`; the row is marked `failed`.

@@ -152,7 +152,7 @@ stored once per Meta message id (check-then-insert, not a unique index). If the 
   older `normalizePhone()` trait stays unchanged for the HTTP API).
 - Flow: E.164 check → account (explicit id must match `TenantResolver::current()`; else that tenant's default; no tenant →
   `WhatsappAccount::resolve()`) → `whatsapp_messages` row (`to` without `+`) → `SendMessageJob::handle()` inline → on throw
-  `failed()` + `NotificationFailed` (`data.code` = Meta `error_code` or `WHATSAPP_SEND_FAILED`, `permanent`, `message_id`,
+  `failed()` + `NotificationFailed` (`data.code` = Meta `error_code` or `WHATSAPP_SEND_FAILED`, `transient`, `message_id`,
   `exception`); rethrow only when transient (anything but `Exceptions\WhatsAppApiException::isPermanent()`, i.e. Meta 4xx
   except 429). `WhatsAppService::sendRaw()` throws `WhatsAppApiException` (extends `RuntimeException`, same message, `->status`). Invalid number / no account: `NotificationFailed` with `WHATSAPP_INVALID_NUMBER` / `WHATSAPP_NO_ACCOUNT`, returns null.
 - Config `notifications.default_country_code` (`WHATSAPP_DEFAULT_COUNTRY_CODE`, `62`).

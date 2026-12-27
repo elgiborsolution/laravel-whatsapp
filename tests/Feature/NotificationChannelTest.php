@@ -96,7 +96,7 @@ class NotificationChannelTest extends TestCase
         $this->assertSame(['failed', (string) $code], [MessageRecord::sole()->status, MessageRecord::sole()->error_code]);
         Event::assertDispatchedTimes(NotificationFailed::class, 1);
         Event::assertDispatched(NotificationFailed::class, fn (NotificationFailed $e) => ($e->data['code'] ?? null) === (string) $code
-            && ($e->data['message_id'] ?? null) === MessageRecord::sole()->id && ($e->data['permanent'] ?? null) === true);
+            && ($e->data['message_id'] ?? null) === MessageRecord::sole()->id && ($e->data['transient'] ?? null) === false);
         $fake->assertNotificationNotSent(OrderShipped::class);
     }
 
@@ -122,7 +122,7 @@ class NotificationChannelTest extends TestCase
 
         $this->assertSame('failed', MessageRecord::sole()->status);
         Event::assertDispatched(NotificationFailed::class, fn (NotificationFailed $e) => ($e->data['code'] ?? null) === $code
-            && ($e->data['permanent'] ?? null) === false);
+            && ($e->data['transient'] ?? null) === true);
         $fake->assertNotificationNotSent(OrderShipped::class);
     }
 
