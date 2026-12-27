@@ -3,6 +3,7 @@
 namespace ESolution\WhatsApp\Notifications;
 
 use ElgiborSolution\Support\Tenancy\TenantResolver;
+use ESolution\WhatsApp\Exceptions\WhatsAppApiException;
 use ESolution\WhatsApp\Jobs\SendMessageJob;
 use ESolution\WhatsApp\Models\WhatsappAccount;
 use ESolution\WhatsApp\Models\WhatsappMessage as MessageRecord;
@@ -59,9 +60,16 @@ class WhatsAppChannel
         } catch (Throwable $e) {
             $job->failed($e); // final state for this row; a retry of the notification creates a new row
             $record->refresh();
-            $this->fail($notifiable, $notification, $record->error_code ?? 'WHATSAPP_SEND_FAILED', $record, $e);
+            // Permanent (Meta 4xx except 429: number, template, permissions): report, never retry.
+            // Transient (5xx, 429, timeouts, anything else): report and rethrow for the queue retry.
+            $permanent = $e instanceof WhatsAppApiException && $e->isPermanent();
+            $this->fail($notifiable, $notification, $record->error_code ?? 'WHATSAPP_SEND_FAILED', $record, $e, $permanent);
 
-            throw $e;
+            if (! $permanent) {
+                throw $e;
+            }
+
+            return null;
         }
 
         return $record->refresh();
@@ -88,10 +96,11 @@ class WhatsAppChannel
         }
     }
 
-    protected function fail(object $notifiable, Notification $notification, string $code, ?MessageRecord $record = null, ?Throwable $e = null): null
+    protected function fail(object $notifiable, Notification $notification, string $code, ?MessageRecord $record = null, ?Throwable $e = null, bool $permanent = true): null
     {
         $this->events->dispatch(new NotificationFailed($notifiable, $notification, self::NAME, array_filter([
             'code' => $code,
+            'permanent' => $permanent,
             'message_id' => $record?->id,
             'exception' => $e,
         ], fn ($v) => $v !== null)));

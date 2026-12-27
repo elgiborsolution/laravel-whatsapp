@@ -83,22 +83,56 @@ class NotificationChannelTest extends TestCase
         $fake->assertNothingSent()->assertNotificationNotSent(OrderShipped::class);
     }
 
-    public function test_meta_failure_marks_the_message_failed_raises_notification_failed_and_rethrows(): void
+    /** Permanent Meta rejections (4xx except 429: bad number, template not approved, ...) never retry. */
+    #[\PHPUnit\Framework\Attributes\DataProvider('permanentFailures')]
+    public function test_permanent_meta_rejection_marks_failed_and_does_not_throw(int $status, int $code): void
     {
-        $fake = WhatsAppFake::fake()->failNext('send', 400);
+        $fake = WhatsAppFake::fake()->failNext('send', $status, WhatsAppFake::error($status, $code, 'rejected'));
+        WhatsappAccount::factory()->default()->create();
+        Event::fake([NotificationFailed::class]);
+
+        NotificationFacade::send(new WaCustomer('081234567890'), new OrderShipped());
+
+        $this->assertSame(['failed', (string) $code], [MessageRecord::sole()->status, MessageRecord::sole()->error_code]);
+        Event::assertDispatchedTimes(NotificationFailed::class, 1);
+        Event::assertDispatched(NotificationFailed::class, fn (NotificationFailed $e) => ($e->data['code'] ?? null) === (string) $code
+            && ($e->data['message_id'] ?? null) === MessageRecord::sole()->id && ($e->data['permanent'] ?? null) === true);
+        $fake->assertNotificationNotSent(OrderShipped::class);
+    }
+
+    public static function permanentFailures(): array
+    {
+        return ['undeliverable 400' => [400, 131026], 'template not approved' => [400, 132001], 'bad token 401' => [401, 190], 'not found 404' => [404, 100]];
+    }
+
+    /** Transient failures (5xx, 429, timeouts) throw so the queued notification is retried. */
+    #[\PHPUnit\Framework\Attributes\DataProvider('transientFailures')]
+    public function test_transient_failure_marks_failed_raises_notification_failed_and_rethrows(int|\Throwable $failure, string $code): void
+    {
+        $fake = WhatsAppFake::fake()->failNext('send', $failure);
         WhatsappAccount::factory()->default()->create();
         Event::fake([NotificationFailed::class]);
 
         try {
             NotificationFacade::send(new WaCustomer('081234567890'), new OrderShipped());
-            $this->fail('expected the send failure to propagate (queue retry)');
-        } catch (\RuntimeException) {
+            $this->fail('expected the transient failure to propagate (queue retry)');
+        } catch (\Exception $e) {
+            $this->assertNotInstanceOf(\PHPUnit\Framework\AssertionFailedError::class, $e);
         }
 
-        $this->assertSame(['failed', '131026'], [MessageRecord::sole()->status, MessageRecord::sole()->error_code]);
-        Event::assertDispatched(NotificationFailed::class, fn (NotificationFailed $e) => ($e->data['code'] ?? null) === '131026'
-            && ($e->data['message_id'] ?? null) === MessageRecord::sole()->id);
+        $this->assertSame('failed', MessageRecord::sole()->status);
+        Event::assertDispatched(NotificationFailed::class, fn (NotificationFailed $e) => ($e->data['code'] ?? null) === $code
+            && ($e->data['permanent'] ?? null) === false);
         $fake->assertNotificationNotSent(OrderShipped::class);
+    }
+
+    public static function transientFailures(): array
+    {
+        return [
+            'server 500' => [500, '131026'],
+            'rate limit 429' => [429, '130429'],
+            'timeout' => [new \Illuminate\Http\Client\ConnectionException('cURL error 28: timed out'), 'WHATSAPP_SEND_FAILED'],
+        ];
     }
 
     public function test_tenant_context_picks_that_tenants_account_and_never_another_tenants(): void

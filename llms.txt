@@ -6,7 +6,7 @@
 - Management routes under `/whatsapp` require `auth:api` and `WhatsApp.<Resource>.<Action>` abilities; `/whatsapp/webhook` is verified with `X-Hub-Signature-256`.
 - Events (classes): `ESolution\WhatsApp\Events\TokenVerified`, `ESolution\WhatsApp\Events\CallPermissionUpdated`.
 - Requires `elgibor-solution/laravel-support`: `routes` config block, tenant via `TenantResolver::forUser()`, optional response envelope (`ELGIBOR_RESPONSE_ENVELOPE`).
-- Notification channel `whatsapp`: `toWhatsApp()` returns `ESolution\WhatsApp\Notifications\WhatsAppMessage::text()|template()`; numbers normalized to E.164 (default country code 62); sent through the package's message rows + `SendMessageJob`; failures dispatch `NotificationFailed` with `data.code`.
+- Notification channel `whatsapp`: `toWhatsApp()` returns `ESolution\WhatsApp\Notifications\WhatsAppMessage::text()|template()`; numbers normalized to E.164 (default country code 62); sent through the package's message rows + `SendMessageJob`; failures dispatch `NotificationFailed` with `data.code`; only transient ones (5xx, 429, timeouts) throw.
 - Testing: `ESolution\WhatsApp\Testing\WhatsAppFake::fake()` (Graph API over Http::fake) and `WhatsAppWebhook` (signed webhook requests); factories for `WhatsappAccount` / `WhatsappMessage`.
 
 ## Docs

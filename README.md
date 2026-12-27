@@ -488,10 +488,13 @@ Notification::route('whatsapp', '0812-3456-7890')->notify(new InvoiceIssued());
 - **Account**: `->account($id)` picks a `whatsapp_accounts` row; it must belong to the current tenant
   (`TenantResolver::current()`, use `runAs($tenant, ...)` around queued work). Without it: the current tenant's default
   account; without a tenant: the single/default account. A tenant is never served by another tenant's or an unowned account.
-- **Failures** dispatch `Illuminate\Notifications\Events\NotificationFailed` (channel `whatsapp`) with `data['code']`:
-  `WHATSAPP_INVALID_NUMBER` or `WHATSAPP_NO_ACCOUNT` (nothing sent, no exception), or Meta's error code (e.g. `131026`, with
-  `data['message_id']` and `data['exception']`; the row is marked `failed` and the exception is rethrown so the queued
-  notification is retried; each retry is a new row).
+- **Failures** dispatch `Illuminate\Notifications\Events\NotificationFailed` (channel `whatsapp`) with `data['code']` and
+  `data['permanent']`:
+  - permanent, nothing thrown (a retry cannot help): `WHATSAPP_INVALID_NUMBER`, `WHATSAPP_NO_ACCOUNT` (nothing sent), and
+    Meta 4xx rejections except 429 (bad number, template not approved, token/permission errors), with Meta's code
+    (e.g. `132001`), `data['message_id']` and `data['exception']`; the row is marked `failed`.
+  - transient, rethrown so the queued notification is retried: Meta 5xx, 429 (`130429`) and connection errors/timeouts
+    (`WHATSAPP_SEND_FAILED`); the row is marked `failed` and each retry creates a new row.
 - The package has no opt-out list; honour your own opt-outs in `via()`.
 - Tests: `WhatsAppFake` records channel sends, see "Testing".
 
